@@ -412,9 +412,36 @@ async function misLibros() {
     try { const c = tomlParse(await S.gh.texto(`libros/${l}/libro.toml`)); return { l, t: c.libro?.titulo || l, a: c.libro?.autor || '', n: (c.contenido || []).filter((x) => x.archivo).length }; }
     catch { return { l, t: l, a: '', n: 0 }; }
   }));
-  $('#ml-lista', d).innerHTML = datos.map((x) => `<button type="button" class="tarjeta-libro ${x.l === S.slug ? 'actual' : ''}" data-l="${esc(x.l)}">
-      <b>${esc(x.t)}</b><span>${esc(x.a)}${x.a ? ' · ' : ''}${x.n} ${x.n === 1 ? 'capítulo' : 'capítulos'}</span>${x.l === S.slug ? '<em>abierto ahora</em>' : '<em>Abrir →</em>'}</button>`).join('');
+  $('#ml-lista', d).innerHTML = datos.map((x) => `<div class="libro-item"><button type="button" class="tarjeta-libro ${x.l === S.slug ? 'actual' : ''}" data-l="${esc(x.l)}">
+      <b>${esc(x.t)}</b><span>${esc(x.a)}${x.a ? ' · ' : ''}${x.n} ${x.n === 1 ? 'capítulo' : 'capítulos'}</span>${x.l === S.slug ? '<em>abierto ahora</em>' : '<em>Abrir →</em>'}</button>
+      ${datos.length > 1 ? `<button type="button" class="btn chico fant borrar-libro" data-borrar="${esc(x.l)}" data-t="${esc(x.t)}">Eliminar</button>` : ''}</div>`).join('');
+  $$('[data-borrar]', d).forEach((b) => (b.onclick = () => { d.close(); eliminarLibro(b.dataset.borrar, b.dataset.t); }));
   $$('[data-l]', d).forEach((b) => (b.onclick = () => { d.close(); if (b.dataset.l !== S.slug) abrirLibro(b.dataset.l); }));
+}
+
+// Borra la carpeta completa del libro (pide confirmación escribiendo ELIMINAR).
+async function eliminarLibro(slug, titulo) {
+  if (S.libros.length < 2) return toast('Es el único libro: creá otro antes de eliminarlo.');
+  const r = await pedirTexto(`Eliminar «${titulo}» (carpeta ${slug})`, 'Se borran sus textos, tapa e imágenes. Escribí ELIMINAR para confirmar.', '');
+  if (r === null) return;
+  if (r.toUpperCase() !== 'ELIMINAR') return toast('No se eliminó nada.');
+  const actual = slug === S.slug;
+  clearTimeout(tAuto);
+  if (guardando) return toast('Se está guardando: probá de nuevo en unos segundos.');
+  guardando = true; // que el guardado automático no vuelva a crear los archivos
+  cargando('Eliminando el libro…');
+  try {
+    const arbol = await S.gh.arbol();
+    await S.gh.borrarVarios(arbol.map((e) => e.path).filter((p) => p.startsWith(`libros/${slug}/`)), `Taller: eliminar «${titulo}»`);
+    S.arbol = S.arbol.filter((e) => !e.path.startsWith(`libros/${slug}/`));
+    S.libros = S.libros.filter((l) => l !== slug);
+    clearTimeout(tBorrador);
+    try { localStorage.removeItem(claveBorrador().replace(/[^/]*$/, slug)); } catch {}
+    if (actual) { S.textos.clear(); S.originales.clear(); S.cfg = null; S.slug = null; await abrirLibro(S.libros[0]); }
+    else pintarSelectorLibros();
+    toast(`«${titulo}» eliminado.`);
+  } catch (e) { toast('No se pudo eliminar: ' + e.message); }
+  finally { guardando = false; cargando(null); if (S.cfg && hayCambios()) programarAutoguardado(); }
 }
 
 // ── Libro nuevo: crea la carpeta libros/<nombre>/ con su configuración, un capítulo y los textos de tapa ──
@@ -1080,6 +1107,14 @@ function aplicarCambiosConfig(cambios) {
   enviarConfig(); marcarEstado();
 }
 
+// nombre, sangría, espacio antes, espacio después
+const SANGRIAS_STD = [
+  ['Libro (estándar)', '1.2em', '0pt', '0pt'],
+  ['Corta (5 mm)', '5mm', '0pt', '0pt'],
+  ['Word / APA (1,27 cm)', '12.7mm', '0pt', '0pt'],
+  ['Sin sangría, con espacio', '0pt', '0pt', '6pt'],
+];
+
 function pintarEstilos() {
   const v = $('#v-estilos');
   const formatos = Object.entries(S.presets.formatos).map(([k, f]) => [k, `${k.replace('x', ' × ')}  (${parseFloat(f.ancho)} × ${parseFloat(f.alto)} mm)`]);
@@ -1116,13 +1151,24 @@ function pintarEstilos() {
       <div class="ancho">${opciones('formato.preset', 'Medida de la página', formatos)}</div>
       ${campo('formato.margen_interior', 'Margen interior (lomo)')}${campo('formato.margen_exterior', 'Margen exterior')}
       ${campo('formato.margen_superior', 'Margen superior')}${campo('formato.margen_inferior', 'Margen inferior')}
+      <div class="ancho"><button type="button" class="btn chico" id="b-margenes-std">Márgenes estándar</button></div>
     </div></div>
+    <div class="grupo"><h3>Sangría y espacios entre párrafos</h3>
+      <div class="acciones" style="margin-bottom:10px">${SANGRIAS_STD.map(([n], i) => `<button type="button" class="btn chico" data-sangria="${i}">${n}</button>`).join('')}</div>
+      <div class="grilla">
+        ${campo('tipografia.sangria', 'Sangría de primera línea', 'text', '', '1.2em')}
+        <div class="campo"><span>Primer párrafo</span>${campo('tipografia.sangria_primero', 'También lleva sangría', 'check', 'no')}</div>
+        ${campo('tipografia.espacio_antes', 'Espacio superior (antes del párrafo)', 'text', '', '0pt')}
+        ${campo('tipografia.espacio_despues', 'Espacio inferior (después del párrafo)', 'text', '', '0pt')}
+      </div>
+      <small class="sutil">Se puede usar pt, mm o em. Ejemplos: 6pt, 5mm, 1.2em.</small>
+    </div>
     <div class="grupo"><h3>Letras</h3><div class="grilla">
       <div class="campo ancho"><span>Texto</span>${selectorLetra('tipografia.fuente', 'Migrar no es un acto ilegal, es un acto humano.')}</div>
       <div class="campo ancho"><span>Títulos</span>${selectorLetra('tipografia.fuente_titulos', 'América Latina')}</div>
       <div class="campo ancho"><span>Apoyo: cornisas, pies y tablas</span>${selectorLetra('tipografia.fuente_apoyo', 'Fuente: ACNUR, 2024')}</div>
       ${campo('tipografia.cuerpo', 'Cuerpo')}${campo('tipografia.interlineado', 'Interlineado')}
-      ${campo('tipografia.notas', 'Notas al pie')}${campo('tipografia.sangria', 'Sangría')}
+      ${campo('tipografia.notas', 'Notas al pie')}
       ${opciones('tipografia.cortes', 'Cortes de palabra en el margen', [['normales', 'Normales'], ['pocos', 'Pocos (menos guiones)'], ['ninguno', 'Ninguno (sin partir palabras)']])}
       <div class="campo"><span>Viudas y huérfanas</span>${campo('tipografia.viudas', 'Evitar renglones sueltos', 'check')}</div>
       <div class="ancho">${campo('tipografia.justificado', 'Texto justificado', 'check')}${campo('tipografia.guiones', 'Partición silábica en castellano', 'check')}</div>
@@ -1156,6 +1202,15 @@ function pintarEstilos() {
   const f = $('#f-estilos');
   const aplicar = () => { try { aplicarCambiosConfig(leerForm(f)); } catch (e) { toast('Hay un valor inválido: ' + e.message); return false; } return true; };
   activarSelectoresLetra(f, aplicar);
+  const poner = (valores) => {
+    for (const [ruta, v] of Object.entries(valores)) { const el = $(`[data-c="${ruta}"]`, f); if (el.type === 'checkbox') el.checked = v; else el.value = v; }
+    if (aplicar()) pintarPlano(f, aplicar);
+  };
+  $$('[data-sangria]', f).forEach((b) => (b.onclick = () => {
+    const [, sangria, antes, despues] = SANGRIAS_STD[+b.dataset.sangria];
+    poner({ 'tipografia.sangria': sangria, 'tipografia.sangria_primero': false, 'tipografia.espacio_antes': antes, 'tipografia.espacio_despues': despues });
+  }));
+  $('#b-margenes-std', f).onclick = () => poner({ 'formato.margen_interior': '20mm', 'formato.margen_exterior': '16mm', 'formato.margen_superior': '18mm', 'formato.margen_inferior': '22mm' });
   $$('input, select', f).forEach((el) => el.addEventListener('change', aplicar));
   const verLadoEstilos = (cual) => {
     $$('[data-ve]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ve === cual)));
@@ -1409,6 +1464,9 @@ const ESTILOS_TAPA = [
   ['suiza', 'Suiza', 'Grilla, barra vertical de color y título en palo seco muy negro.'],
   ['generativa', 'Generativa', 'Arte geométrico creado a partir de las letras del título (10PRINT).'],
   ['patron', 'Patrón', 'Tela estampada: un motivo repetido en toda la cubierta y el título en una etiqueta.'],
+  ['bandas', 'Bandas', 'Tres franjas de color al pie y el título arriba.'],
+  ['arco', 'Arco', 'Un arco de color enmarca el título.'],
+  ['lateral', 'Lateral', 'Columna de color junto al lomo y título alineado.'],
   ['libre', 'Libre', 'Solo el fondo: armá la tapa a mano con textos, fotos y formas.'],
 ];
 const PALETAS_TAPA = [
@@ -1490,12 +1548,12 @@ function pintarTapa() {
       ${t.encuadernacion === 'dura' ? `${campo('tapa.carton', 'Grosor del cartón', 'text', '', '2.5mm')}${campo('tapa.canal', 'Canal (bisagra) a cada lado del lomo', 'text', '', '8mm')}${campo('tapa.vuelta', 'Vuelta (papel que se pega adentro)', 'text', '', '17mm')}${campo('tapa.ceja', 'Ceja (cuánto sobresale el cartón)', 'text', '', '3mm')}<p class="sutil ancho" style="margin:0">En tapa dura no hay solapas; la sobrecubierta se arma aparte. Confirmá cartón, canal y vuelta con la imprenta.</p>` : ''}
       ${opciones('tapa.papel', 'Papel', Object.keys(S.presets.papeles).map((p) => [p, p]))}
       ${campo('tapa.cartulina_mm', 'Cartulina (mm al lomo)', 'number')}
-      ${campo('tapa.solapa', 'Solapas (0mm = sin solapas)')}${campo('tapa.sangrado', 'Sangrado')}
+      ${opciones('tapa.solapa', 'Solapas', [...new Map([['0mm', 'Sin solapas'], ['60mm', 'Con solapas de 6 cm'], ['70mm', 'Con solapas de 7 cm'], ['80mm', 'Con solapas de 8 cm'], ['90mm', 'Con solapas de 9 cm'], ...(t.solapa && !/^(0|60|70|80|90)mm$/.test(t.solapa) ? [[t.solapa, t.solapa]] : [])])], '0mm')}${campo('tapa.sangrado', 'Sangrado')}
     </div></div>
     <input type="hidden" data-c="tapa.estilo" value="${esc(estilo)}">
     <div class="grupo"><h3>Tapa para tiendas digitales</h3><p class="sutil" style="margin:0 0 8px">Amazon, Google Libros y las tiendas de ebooks piden solo el frente, como imagen de 2.560 px de alto.</p>
       <div class="acciones"><button type="button" class="btn chico" id="b-ebook">${I.bajar}Frente en JPG (2.560 px)</button><button type="button" class="btn chico" id="b-ebook-png">${I.bajar}Frente en PNG</button></div></div>
-    <div class="guardar"><button class="btn prim" id="b-ver-tapa">Ver la tapa</button><button class="btn" id="b-guardar-tapa">${I.subir}Guardar</button></div>
+    <div class="guardar"><button class="btn prim" id="b-ver-tapa">Ver la tapa</button><button type="button" class="btn" id="b-3d">Ver en 3D</button><button class="btn" id="b-guardar-tapa">${I.subir}Guardar</button></div>
   </div>
   <section class="lado-der"><div class="cab"><span class="info" id="pt-info"></span><div class="der"><label class="check" style="font-size:12.5px"><input type="checkbox" id="c-guias" checked>Guías de corte y pliegue</label></div></div><div class="mesa" id="mesa-tapa"></div></section>`;
   const f = $('#f-tapa');
@@ -1535,6 +1593,7 @@ function pintarTapa() {
   const verIsbn = () => { const r = revisarIsbn(isbnInp.value); $('#isbn-estado').innerHTML = r ? `<div class="aviso ${r.ok ? 'bien' : 'mal'}">${esc(r.texto)}</div>` : ''; };
   isbnInp.addEventListener('input', verIsbn); verIsbn();
   $('#b-ver-tapa').onclick = () => { if (aplicar()) verTapa(); };
+  $('#b-3d').onclick = () => { if (aplicar()) libro3d(); };
   $('#b-ebook').onclick = () => tapaEbook('jpg');
   $('#b-ebook-png').onclick = () => tapaEbook('png');
   $('#b-guardar-tapa').onclick = () => { if (aplicar()) guardarTodo(); };
@@ -1570,6 +1629,29 @@ function revisarIsbn(v) {
   const c = ctl13(d);
   return +d[12] === c ? { ok: true, texto: 'ISBN válido. El código de barras se genera solo.' } : { ok: false, texto: `El último dígito debería ser ${c}, no ${d[12]}. Revisalo con la constancia de la Agencia ISBN.` };
 }
+// El libro armado en 3D, con la tapa real (contratapa + lomo + frente).
+async function libro3d() {
+  try {
+    toast('Armando el libro en 3D…');
+    const ult = leer('taller.paginas.' + S.slug, null);
+    const paginas = String(ult?.paginas || estimarPaginas());
+    const { lomo } = await prepararTapa(+paginas);
+    S.lomoTapa = lomo;
+    const r = await compilar('/plantilla/tapa.typ', { libro: S.slug, paginas, lomo: lomo.toFixed(2) + 'mm', guias: 'no' }, 'pdf');
+    if (!r.ok) throw new Error(r.errores.join('\n'));
+    const pagina = await lienzoPagina(await abrirPdf(r.bytes), 1, 1600);
+    const g = geometriaTapa(), k = pagina.height / g.alto;
+    const [x0] = g.caras.contratapa, [xt, W] = g.caras.tapa;
+    const c = document.createElement('canvas');
+    c.width = Math.round((xt + W - x0) * k); c.height = Math.round(g.H * k);
+    c.getContext('2d').drawImage(pagina, x0 * k, g.sg * k, c.width, c.height, 0, 0, c.width, c.height);
+    const { ver3d } = await import('./vista3d.js');
+    const d = dialogo(`<h2>Tu libro en 3D</h2><p class="sutil" style="margin:4px 0 8px">Arrastrá para girarlo. Un toque abre la tapa. Las solapas quedan plegadas adentro y no se ven.</p><div class="caja-3d"></div>`, [['Cerrar', 'prim']]);
+    const visor = ver3d($('.caja-3d', d), { ancho: g.W, alto: g.H, lomo: g.caras.lomo[1], dura: S.cfg.tapa?.encuadernacion === 'dura', color: S.cfg.tapa?.fondo || '#1d2a33', envoltura: c.toDataURL('image/jpeg', 0.92) });
+    d.addEventListener('close', () => visor.dispose());
+  } catch (e) { toast('No pude armar la vista 3D: ' + e.message); }
+}
+
 // Solo el frente, a 2.560 px de alto, para tiendas de ebooks.
 async function tapaEbook(formato) {
   try {

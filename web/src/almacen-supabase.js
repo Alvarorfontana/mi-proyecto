@@ -107,6 +107,10 @@ export class SupabaseAlmacen {
     return 'ok';
   }
   async borrar(p) { await this.d().remove([this.ruta(p)]); }
+  async borrarVarios(rutas) {
+    const { error } = await this.d().remove(rutas.map((p) => this.ruta(p)));
+    if (error) throw new Error('No se pudo borrar en tu base: ' + error.message);
+  }
 
   // Funciones que solo existen con GitHub (armado en la nube, versiones con etiquetas)
   sinGitHub() { throw new Error('Con tu base propia, el PDF se arma en el navegador: usá «Armar el PDF acá».'); }

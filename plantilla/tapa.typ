@@ -32,7 +32,7 @@
 #let numero-col = str(_ti("numero", ""))
 #let seguro = 6mm   // zona segura: nada importante más cerca del corte
 #let estilo-tapa = sys.inputs.at("estilo_tapa", default: T.at("estilo", default: "clasica"))
-// clasica | editorial | tipografica | minimalista | coleccion | dos-tintas | marco | cruce | centrada | foto | suiza | generativa | patron | libre
+// clasica | editorial | tipografica | minimalista | coleccion | dos-tintas | marco | cruce | centrada | foto | suiza | generativa | patron | bandas | arco | lateral | libre
 #let fuente-tapa = _ti("fuente_titulo", TIPO.titulos)
 
 // posiciones horizontales (desde el borde izquierdo del papel, con sangrado)
@@ -254,6 +254,41 @@
     block(width: W - 40mm, bajada(15pt, alin: center))
   })))
   en-tapa(0pt, H - 18mm, block(width: W, align(center, versal(ed, 7pt, fill: acento, peso: "regular"))))
+} else if estilo-tapa == "bandas" {
+  franja(H * 0.7, H * 0.08, acento)
+  franja(H * 0.8, H * 0.05, segundo)
+  franja(H * 0.87, H * 0.025, acento)
+  en-tapa(14mm, 18mm, block(width: W - 28mm, {
+    versal(autor-t, 9pt, fill: acento, peso: "bold")
+    v(14mm)
+    titulo(tam-titulo(W - 28mm, 64pt), peso: "bold")
+    v(7mm)
+    bajada(15pt, ancho: 90%)
+  }))
+  en-tapa(14mm, H - 14mm, versal(ed, 7pt, fill: tinta.transparentize(30%), peso: "regular"))
+} else if estilo-tapa == "arco" {
+  let a = W - 28mm
+  en-tapa(14mm, H * 0.1, circle(radius: a / 2, fill: acento, stroke: none))
+  en-tapa(14mm, H * 0.1 + a / 2, rect(width: a, height: H * 0.76 - a / 2, fill: acento, stroke: none))
+  en-tapa(20mm, H * 0.1, block(width: W - 40mm, height: H * 0.76, align(center + horizon, {
+    titulo(tam-titulo(W - 44mm, 50pt), peso: "semibold", fill: fondo, alin: center)
+    v(7mm)
+    bajada(13pt, fill: fondo, alin: center)
+  })))
+  en-tapa(0pt, H * 0.89, block(width: W, align(center, versal(autor-t, 9pt, peso: "bold"))))
+  en-tapa(0pt, H - 10mm, block(width: W, align(center, versal(ed, 6.5pt, fill: tinta.transparentize(35%), peso: "regular"))))
+} else if estilo-tapa == "lateral" {
+  let col = W * 0.18
+  en-tapa(0pt, -sangre, rect(width: col, height: H + 2 * sangre, fill: acento, stroke: none))
+  en-tapa(col + 11mm, H * 0.16, block(width: W - col - 22mm, {
+    titulo(tam-titulo(W - col - 22mm, 54pt), peso: "bold")
+    v(7mm)
+    line(length: 20mm, stroke: 2pt + acento)
+    v(6mm)
+    bajada(14pt)
+  }))
+  en-tapa(col + 11mm, H - 30mm, versal(autor-t, 9pt, peso: "bold"))
+  en-tapa(col + 11mm, H - 14mm, versal(ed, 7pt, fill: tinta.transparentize(35%), peso: "regular"))
 } else if estilo-tapa == "foto" {
   // imagen a sangre (o un degradé si todavía no hay foto) y texto abajo sobre sombra
   if _ti("imagen", "") == "" {

@@ -12,7 +12,7 @@
 // Valores que se pueden pisar desde la línea de comandos (--input clave=valor),
 // así el simulador prueba combinaciones sin tocar el .toml.
 #let _in(clave, defecto) = sys.inputs.at(clave, default: defecto)
-#let _len(v) = if type(v) == str { eval(v) } else { v }
+#let _len(v) = if type(v) == str { if v.trim() == "" { 0pt } else { eval(v) } } else { v }
 
 #let _formato = {
   let f = _cfg.at("formato", default: (:))
@@ -38,6 +38,10 @@
   notas: _len(_in("notas", _t.at("notas", default: "9pt"))),
   sangria: _len(_in("sangria", _t.at("sangria", default: "1.2em"))),
   justificado: _t.at("justificado", default: true),
+  // espacio extra antes y después de cada párrafo, y sangría también en el primero
+  antes: _len(_t.at("espacio_antes", default: "0pt")),
+  despues: _len(_t.at("espacio_despues", default: "0pt")),
+  sangria_primero: _t.at("sangria_primero", default: false),
   guiones: _t.at("guiones", default: true) and _in("cortes", _t.at("cortes", default: "normales")) != "ninguno",
   // cortes de palabra al final del renglón: normales | pocos | ninguno
   cortes: _in("cortes", _t.at("cortes", default: "normales")),
@@ -486,8 +490,8 @@
   ))
   set text(font: (TIPO.fuente, "Libertinus Serif"), size: TIPO.cuerpo, lang: TIPO.idioma, hyphenate: TIPO.guiones,
     top-edge: 0.8em, bottom-edge: -0.2em, number-type: "old-style")
-  set par(justify: TIPO.justificado, leading: TIPO.interlineado - TIPO.cuerpo, spacing: TIPO.interlineado - TIPO.cuerpo,
-    first-line-indent: (amount: TIPO.sangria, all: false))
+  set par(justify: TIPO.justificado, leading: TIPO.interlineado - TIPO.cuerpo, spacing: TIPO.interlineado - TIPO.cuerpo + TIPO.antes + TIPO.despues,
+    first-line-indent: (amount: TIPO.sangria, all: TIPO.sangria_primero))
   set heading(numbering: "1.1")
   set footnote.entry(separator: line(length: 28%, stroke: 0.4pt), gap: 0.35em, indent: 0pt, clearance: 1.1em)
   show footnote.entry: set text(size: TIPO.notas, top-edge: "cap-height", bottom-edge: "baseline", number-type: "lining")
