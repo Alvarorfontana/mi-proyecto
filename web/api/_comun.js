@@ -58,3 +58,4 @@ export async function usuarioGitHub(request) {
     return login && login.toLowerCase() === REPO.split('/')[0].toLowerCase() ? 'github' : null;
   } catch { return null; }
 }
+// Reconstrucción del taller para que Vercel tome las variables de entorno (9/12/2026).
