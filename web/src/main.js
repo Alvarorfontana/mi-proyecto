@@ -1,4 +1,5 @@
 import './estilo.css';
+import { plantillaTypst } from './plantillatapa.js';
 import { parse as tomlParse } from 'smol-toml';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
@@ -1490,6 +1491,7 @@ function pintarTapa() {
   <div class="form" id="f-tapa">
     <h2>Tapa</h2>
     <p>Elegí un diseño y una paleta; después ajustá a mano. El lomo se calcula con las páginas del último armado y el papel elegido.</p>
+    <div class="acciones" style="margin-bottom:14px"><button type="button" class="btn prim" data-3d>Ver en 3D</button><button type="button" class="btn" data-plantilla="pdf">${I.bajar}Plantilla PDF</button><button type="button" class="btn" data-plantilla="svg">${I.bajar}Plantilla SVG</button></div>
     <div class="grupo"><h3>Diseño <small class="sutil">${ESTILOS_TAPA.length} modelos · las miniaturas son tu tapa real</small></h3>
       <div class="estilos-tapa galeria" role="radiogroup">${ESTILOS_TAPA.map(([k, n, d]) => `<button type="button" class="est-tapa" role="radio" aria-checked="${k === estilo}" data-est="${k}" title="${esc(d)}"><span class="mini mini-real" data-mini="${k}"><span class="spin"></span></span><span>${n}</span></button>`).join('')}</div>
     </div>
@@ -1553,7 +1555,7 @@ function pintarTapa() {
     <input type="hidden" data-c="tapa.estilo" value="${esc(estilo)}">
     <div class="grupo"><h3>Tapa para tiendas digitales</h3><p class="sutil" style="margin:0 0 8px">Amazon, Google Libros y las tiendas de ebooks piden solo el frente, como imagen de 2.560 px de alto.</p>
       <div class="acciones"><button type="button" class="btn chico" id="b-ebook">${I.bajar}Frente en JPG (2.560 px)</button><button type="button" class="btn chico" id="b-ebook-png">${I.bajar}Frente en PNG</button></div></div>
-    <div class="guardar"><button class="btn prim" id="b-ver-tapa">Ver la tapa</button><button type="button" class="btn" id="b-3d">Ver en 3D</button><button class="btn" id="b-guardar-tapa">${I.subir}Guardar</button></div>
+    <div class="guardar"><button class="btn prim" id="b-ver-tapa">Ver la tapa</button><button type="button" class="btn" id="b-3d" data-3d>Ver en 3D</button><button class="btn" id="b-guardar-tapa">${I.subir}Guardar</button></div>
   </div>
   <section class="lado-der"><div class="cab"><span class="info" id="pt-info"></span><div class="der"><label class="check" style="font-size:12.5px"><input type="checkbox" id="c-guias" checked>Guías de corte y pliegue</label></div></div><div class="mesa" id="mesa-tapa"></div></section>`;
   const f = $('#f-tapa');
@@ -1593,7 +1595,8 @@ function pintarTapa() {
   const verIsbn = () => { const r = revisarIsbn(isbnInp.value); $('#isbn-estado').innerHTML = r ? `<div class="aviso ${r.ok ? 'bien' : 'mal'}">${esc(r.texto)}</div>` : ''; };
   isbnInp.addEventListener('input', verIsbn); verIsbn();
   $('#b-ver-tapa').onclick = () => { if (aplicar()) verTapa(); };
-  $('#b-3d').onclick = () => { if (aplicar()) libro3d(); };
+  $$('[data-3d]', f).forEach((b) => (b.onclick = () => { if (aplicar()) libro3d(); }));
+  $$('[data-plantilla]', f).forEach((b) => (b.onclick = () => { if (aplicar()) plantillaTecnica(b.dataset.plantilla); }));
   $('#b-ebook').onclick = () => tapaEbook('jpg');
   $('#b-ebook-png').onclick = () => tapaEbook('png');
   $('#b-guardar-tapa').onclick = () => { if (aplicar()) guardarTodo(); };
@@ -1629,6 +1632,22 @@ function revisarIsbn(v) {
   const c = ctl13(d);
   return +d[12] === c ? { ok: true, texto: 'ISBN válido. El código de barras se genera solo.' } : { ok: false, texto: `El último dígito debería ser ${c}, no ${d[12]}. Revisalo con la constancia de la Agencia ISBN.` };
 }
+// Plantilla de imprenta en blanco (guías y medidas), en PDF o SVG.
+async function plantillaTecnica(formato) {
+  try {
+    toast('Armando la plantilla…');
+    const ult = leer('taller.paginas.' + S.slug, null);
+    S.lomoTapa = lomoMm(S.cfg, S.presets, +(ult?.paginas || estimarPaginas()));
+    const ruta = base() + '_build/plantilla-tapa.typ';
+    await cargarTextos({ [ruta]: plantillaTypst(geometriaTapa(), S.cfg.libro?.titulo || S.slug) });
+    const r = await compilar(ruta, {}, formato === 'pdf' ? 'pdf' : undefined);
+    if (!r.ok) throw new Error(r.errores.join('\n'));
+    const datos = formato === 'pdf' ? r.bytes : await aSvg(r.bytes);
+    const u = URL.createObjectURL(new Blob([datos], { type: formato === 'pdf' ? 'application/pdf' : 'image/svg+xml' }));
+    const a = h(`<a href="${u}" download="${S.slug}-plantilla-tapa.${formato}"></a>`); document.body.append(a); a.click(); a.remove();
+  } catch (e) { toast('No pude armar la plantilla: ' + e.message); }
+}
+
 // El libro armado en 3D, con la tapa real (contratapa + lomo + frente).
 async function libro3d() {
   try {
