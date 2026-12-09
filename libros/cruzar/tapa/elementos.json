@@ -1,0 +1,71 @@
+[
+ {
+  "tipo": "texto",
+  "cara": "tapa",
+  "rol": "autor",
+  "texto": "Álvaro Fontana",
+  "x": 10,
+  "y": 9,
+  "ancho": 80,
+  "tam": 10,
+  "color": "#f4efe6",
+  "fuente": "Inter",
+  "mayusculas": true,
+  "espaciado": 30,
+  "alineacion": "left"
+ },
+ {
+  "tipo": "texto",
+  "cara": "tapa",
+  "rol": "titulo",
+  "texto": "CRUZAR",
+  "x": 10,
+  "y": 38,
+  "ancho": 82,
+  "tam": 50,
+  "color": "#f4efe6",
+  "fuente": "EB Garamond",
+  "negrita": true,
+  "alineacion": "left",
+  "interlineado": 0.2
+ },
+ {
+  "tipo": "forma",
+  "cara": "tapa",
+  "forma": "linea",
+  "x": 10,
+  "y": 54,
+  "ancho": 22,
+  "borde": "#d9a441",
+  "grosor": 1.5
+ },
+ {
+  "tipo": "texto",
+  "cara": "tapa",
+  "rol": "subtitulo",
+  "texto": "Fronteras, poder y dignidad en un mundo que expulsa",
+  "x": 10,
+  "y": 58,
+  "ancho": 75,
+  "tam": 15,
+  "color": "#f4efe6",
+  "fuente": "EB Garamond",
+  "cursiva": true,
+  "alineacion": "left"
+ },
+ {
+  "tipo": "texto",
+  "cara": "tapa",
+  "rol": "editorial",
+  "texto": "Editorial Umbral",
+  "x": 10,
+  "y": 91,
+  "ancho": 80,
+  "tam": 7.5,
+  "color": "#f4efe6",
+  "fuente": "Inter",
+  "mayusculas": true,
+  "espaciado": 30,
+  "alineacion": "left"
+ }
+]
