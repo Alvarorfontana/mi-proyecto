@@ -24,13 +24,15 @@ preset = "17x24"
 fuente          = "EB Garamond"
 fuente_titulos  = "EB Garamond"
 fuente_apoyo    = "Inter"
-cuerpo          = "11pt"
-interlineado    = "15pt"
+cuerpo          = "12pt"
+interlineado    = "16.5pt"
 notas           = "9pt"
 sangria         = "1.2em"
 justificado     = true
 guiones         = true
 idioma          = "es"
+cortes = "normales"
+viudas = true
 
 [estilo]
 columnas          = 1
@@ -40,6 +42,19 @@ cornisa_impar     = "capitulo"
 folio             = "abajo-afuera"
 apertura          = "clasica"
 colofon           = true
+color_acento = "#000000"#000000"#8a2b22"#8A2B22"
+secciones_color = false
+capitular = false
+norma_citas = "apa"
+capitular_color = false
+capitular_lineas = 3
+indice_profundidad = 2
+filete_cornisa = false
+filete_pie = false
+numerar_secciones = true
+notas_por_capitulo = true
+indice_analitico = true
+indice_puntos = true
 
 [preliminares]
 portadilla = true
