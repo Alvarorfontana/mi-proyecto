@@ -30,6 +30,7 @@
     "markdown-it-footnote": "^4.0.0",
     "pdfjs-dist": "^4.10.38",
     "smol-toml": "^1.9.1",
+    "three": "^0.185.1",
     "upscaler": "^1.0.0"
   },
   "devDependencies": {

@@ -522,3 +522,4 @@ dialog h3 { font: 600 13px var(--marca); margin: 0 0 8px; color: var(--tinta); }
 .libro-item{display:flex;flex-direction:column;gap:4px}
 .libro-item .tarjeta-libro{flex:1}
 .libro-item .borrar-libro{align-self:flex-end;color:#b3261e}
+.caja-3d{width:min(70vw,520px);height:min(60vh,520px);background:#d9ddd7;border-radius:8px;overflow:hidden}

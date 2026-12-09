@@ -1464,6 +1464,9 @@ const ESTILOS_TAPA = [
   ['suiza', 'Suiza', 'Grilla, barra vertical de color y título en palo seco muy negro.'],
   ['generativa', 'Generativa', 'Arte geométrico creado a partir de las letras del título (10PRINT).'],
   ['patron', 'Patrón', 'Tela estampada: un motivo repetido en toda la cubierta y el título en una etiqueta.'],
+  ['bandas', 'Bandas', 'Tres franjas de color al pie y el título arriba.'],
+  ['arco', 'Arco', 'Un arco de color enmarca el título.'],
+  ['lateral', 'Lateral', 'Columna de color junto al lomo y título alineado.'],
   ['libre', 'Libre', 'Solo el fondo: armá la tapa a mano con textos, fotos y formas.'],
 ];
 const PALETAS_TAPA = [
@@ -1550,7 +1553,7 @@ function pintarTapa() {
     <input type="hidden" data-c="tapa.estilo" value="${esc(estilo)}">
     <div class="grupo"><h3>Tapa para tiendas digitales</h3><p class="sutil" style="margin:0 0 8px">Amazon, Google Libros y las tiendas de ebooks piden solo el frente, como imagen de 2.560 px de alto.</p>
       <div class="acciones"><button type="button" class="btn chico" id="b-ebook">${I.bajar}Frente en JPG (2.560 px)</button><button type="button" class="btn chico" id="b-ebook-png">${I.bajar}Frente en PNG</button></div></div>
-    <div class="guardar"><button class="btn prim" id="b-ver-tapa">Ver la tapa</button><button class="btn" id="b-guardar-tapa">${I.subir}Guardar</button></div>
+    <div class="guardar"><button class="btn prim" id="b-ver-tapa">Ver la tapa</button><button type="button" class="btn" id="b-3d">Ver en 3D</button><button class="btn" id="b-guardar-tapa">${I.subir}Guardar</button></div>
   </div>
   <section class="lado-der"><div class="cab"><span class="info" id="pt-info"></span><div class="der"><label class="check" style="font-size:12.5px"><input type="checkbox" id="c-guias" checked>Guías de corte y pliegue</label></div></div><div class="mesa" id="mesa-tapa"></div></section>`;
   const f = $('#f-tapa');
@@ -1590,6 +1593,7 @@ function pintarTapa() {
   const verIsbn = () => { const r = revisarIsbn(isbnInp.value); $('#isbn-estado').innerHTML = r ? `<div class="aviso ${r.ok ? 'bien' : 'mal'}">${esc(r.texto)}</div>` : ''; };
   isbnInp.addEventListener('input', verIsbn); verIsbn();
   $('#b-ver-tapa').onclick = () => { if (aplicar()) verTapa(); };
+  $('#b-3d').onclick = () => { if (aplicar()) libro3d(); };
   $('#b-ebook').onclick = () => tapaEbook('jpg');
   $('#b-ebook-png').onclick = () => tapaEbook('png');
   $('#b-guardar-tapa').onclick = () => { if (aplicar()) guardarTodo(); };
@@ -1625,6 +1629,29 @@ function revisarIsbn(v) {
   const c = ctl13(d);
   return +d[12] === c ? { ok: true, texto: 'ISBN válido. El código de barras se genera solo.' } : { ok: false, texto: `El último dígito debería ser ${c}, no ${d[12]}. Revisalo con la constancia de la Agencia ISBN.` };
 }
+// El libro armado en 3D, con la tapa real (contratapa + lomo + frente).
+async function libro3d() {
+  try {
+    toast('Armando el libro en 3D…');
+    const ult = leer('taller.paginas.' + S.slug, null);
+    const paginas = String(ult?.paginas || estimarPaginas());
+    const { lomo } = await prepararTapa(+paginas);
+    S.lomoTapa = lomo;
+    const r = await compilar('/plantilla/tapa.typ', { libro: S.slug, paginas, lomo: lomo.toFixed(2) + 'mm', guias: 'no' }, 'pdf');
+    if (!r.ok) throw new Error(r.errores.join('\n'));
+    const pagina = await lienzoPagina(await abrirPdf(r.bytes), 1, 1600);
+    const g = geometriaTapa(), k = pagina.height / g.alto;
+    const [x0] = g.caras.contratapa, [xt, W] = g.caras.tapa;
+    const c = document.createElement('canvas');
+    c.width = Math.round((xt + W - x0) * k); c.height = Math.round(g.H * k);
+    c.getContext('2d').drawImage(pagina, x0 * k, g.sg * k, c.width, c.height, 0, 0, c.width, c.height);
+    const { ver3d } = await import('./vista3d.js');
+    const d = dialogo(`<h2>Tu libro en 3D</h2><p class="sutil" style="margin:4px 0 8px">Arrastrá para girarlo. Un toque abre la tapa. Las solapas quedan plegadas adentro y no se ven.</p><div class="caja-3d"></div>`, [['Cerrar', 'prim']]);
+    const visor = ver3d($('.caja-3d', d), { ancho: g.W, alto: g.H, lomo: g.caras.lomo[1], dura: S.cfg.tapa?.encuadernacion === 'dura', color: S.cfg.tapa?.fondo || '#1d2a33', envoltura: c.toDataURL('image/jpeg', 0.92) });
+    d.addEventListener('close', () => visor.dispose());
+  } catch (e) { toast('No pude armar la vista 3D: ' + e.message); }
+}
+
 // Solo el frente, a 2.560 px de alto, para tiendas de ebooks.
 async function tapaEbook(formato) {
   try {
