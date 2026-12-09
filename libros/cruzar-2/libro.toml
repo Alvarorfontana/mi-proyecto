@@ -78,4 +78,521 @@ solapa_trasera   = "tapa/solapa-trasera.md"
 
 [[contenido]]
 tipo = "capitulo"
-archivo = "texto/01-capitulo-1.md"
+archivo = "texto/01-cruzar.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/02-prologo.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/03-prefacio.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/04-introduccion.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/05-por-que-se-va-la-gente-las-rai.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/06-el-momento-de-la-decision.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/07-prefacio-de-pierre-bourdieu-se.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/08-prefacio-de-pierre-bourdieu-se.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/09-america-latina-el-derecho-a.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/10-haiti-chile-y-el-darien-cuando.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/11-pp-1-3-y-9-10-fragmento-editor.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/12-pp-1-3-y-9-10-fragmento-editor.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/13-venezuela-una-crisis-regional-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/14-dedicado-al-pais-exigen-no-pre.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/15-mexico-la-frontera.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/16-estados-unidos.md"
+
+[[contenido]]
+tipo = "parte"
+titulo = "(g) y procurar la reanudación de los Migrant Protection Protocols."
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/17-sin-titulo.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/18-crisis-de-los-derechos-humanos.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/19-argentina-una-nacion-construid.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/20-esa-continuidad-entre-quienes-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/21-china.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/22-justificacion-estatal-y-docume.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/23-europa-el-mediterraneo-el-egeo.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/24-la-decadencia-del-estado-nacio.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/25-populist-radical-right-democra.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/26-populist-radical-right-democra.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/27-africa-libia-el-sahel-ruanda-y.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/28-conectar-memoria-y-presente-si.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/29-acnur-1997-refugees-magazine-n.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/30-guerras-y-desplazamiento-cuand.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/31-el-viaje.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/32-la-llegada.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/33-los-papeles-burocracia-derecho.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/34-el-trabajo.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/35-conclusion-politica-y-recomend.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/36-la-familia-partida.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/37-2018-el-proyecto-tuvo-versione.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/38-refugiados-consejo-de-la-union.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/39-conclusion-politica-y-recomend.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/40-la-identidad-en-transito-y-el-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/41-conclusion-politica-y-recomend.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/42-derechos-y-fronteras-una-guia-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/43-conclusiones-y-propuestas.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/44-agradecimientos.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/45-anexo-a-cronologia-de-politica.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/46-anexo-b-tabla-comparativa-de-l.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/47-anexo-c-glosario-de-terminos.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/48-ciudadania-condicion-y-conjunt.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/49-libros-y-estudios-academicos.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/50-prefacio-de-pierre-bourdieu-se.md"
+
+[[contenido]]
+tipo = "parte"
+titulo = "7.3 Security situation in the camps. https://dip-aws.euaa.europa.eu/lebanon-"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/51-sin-titulo.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/52-crisis-de-los-derechos-humanos.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/53-populist-radical-right-democra.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/54-pp-1-3-y-9-10-fragmento-editor.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/55-acnur-1997-refugees-magazine-n.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/56-cierre-de-2022-https-www-unhcr.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/57-nota-del-autor.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/58-aclu-american-civil-liberties-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/59-acnudh-oficina-del-alto-comisi.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/60-acnur-alto-comisionado-de-las-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/61-afd-alternative-fur-deutschlan.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/62-amba-area-metropolitana-de-bue.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/63-bid-banco-interamericano-de-de.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/64-cbp-u-s-customs-and-border-pro.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/65-cepal-comision-economica-para-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/66-cij-corte-internacional-de-jus.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/67-cirefca-conferencia-internacio.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/68-comar-comision-mexicana-de-ayu.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/69-cpi-corte-penal-internacional.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/70-daca-deferred-action-for-child.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/71-dhs-department-of-homeland-sec.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/72-dnu-decreto-de-necesidad-y-urg.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/73-dtm-displacement-tracking-matr.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/74-fmi-fondo-monetario-internacio.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/75-hrw-human-rights-watch.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/76-ice-u-s-immigration-and-custom.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/77-inadi-instituto-nacional-contr.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/78-indec-instituto-nacional-de-es.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/79-inm-instituto-nacional-de-migr.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/80-ipcc-grupo-intergubernamental-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/81-iswap-islamic-state-west-afric.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/82-jnim-jama-at-nusrat-al-islam-w.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/83-minustah-mision-de-estabilizac.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/84-mpi-migration-policy-institute.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/85-mpp-migrant-protection-protoco.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/86-oim-organizacion-internacional.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/87-oit-organizacion-internacional.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/88-oms-organizacion-mundial-de-la.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/89-ong-organizacion-no-gubernamen.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/90-onu-organizacion-de-las-nacion.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/91-pnud-programa-de-las-naciones-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/92-r4v-plataforma-de-coordinacion.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/93-t-mec-tratado-entre-mexico-est.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/94-tedh-tribunal-europeo-de-derec.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/95-tpir-tribunal-penal-internacio.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/96-tpiy-tribunal-penal-internacio.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/97-tps-temporary-protected-status.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/98-ue-union-europea.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/99-unicef-fondo-de-las-naciones-u.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/100-unrwa-agencia-de-naciones-unid.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/101-uscis-u-s-citizenship-and-immi.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/102-wola-washington-office-on-lati.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/103-prologo-49.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/104-prefacio-50.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/105-introduccion-53.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/106-por-que-se-va-la-gente-las-rai.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/107-el-momento-de-la-decision-70.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/108-america-latina-el-derecho-a-qu.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/109-haiti-chile-y-el-darien-cuando.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/110-venezuela-una-crisis-regional-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/111-mexico-la-frontera-estadounide.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/112-estados-unidos-212.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/113-argentina-una-nacion-construid.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/114-china-307.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/115-europa-el-mediterraneo-el-egeo.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/116-africa-libia-el-sahel-ruanda-y.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/117-guerras-y-desplazamiento-cuand.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/118-el-viaje-523.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/119-la-llegada-548.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/120-los-papeles-burocracia-derecho.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/121-el-trabajo-574.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/122-la-familia-partida-610.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/123-la-identidad-en-transito-y-el-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/124-derechos-y-fronteras-una-guia-.md"
+
+[[contenido]]
+tipo = "capitulo"
+archivo = "texto/125-conclusiones-y-propuestas-668.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/126-agradecimientos-679.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/127-anexo-c-glosario-de-terminos-6.md"
+
+[[contenido]]
+tipo = "final"
+archivo = "texto/128-nota-del-autor-756.md"
+
