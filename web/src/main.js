@@ -1468,6 +1468,15 @@ const ESTILOS_TAPA = [
   ['bandas', 'Bandas', 'Tres franjas de color al pie y el título arriba.'],
   ['arco', 'Arco', 'Un arco de color enmarca el título.'],
   ['lateral', 'Lateral', 'Columna de color junto al lomo y título alineado.'],
+  ['ventana', 'Ventana', 'Tu imagen enmarcada, con el título debajo.'],
+  ['mitad', 'Media foto', 'Imagen en la parte de arriba y título abajo.'],
+  ['redonda', 'Foto redonda', 'Imagen en un círculo y composición centrada.'],
+  ['horizonte', 'Horizonte', 'Un sol que asoma sobre el horizonte.'],
+  ['mosaico', 'Mosaico', 'Bloques de color arriba y título abajo.'],
+  ['olas', 'Olas', 'Líneas onduladas de grosor creciente.'],
+  ['etiqueta', 'Etiqueta', 'Fondo de color pleno y recuadro central.'],
+  ['vertical', 'Vertical', 'Título girado y franja de color al borde.'],
+  ['inicial', 'Inicial', 'La primera letra del título, gigante, de fondo.'],
   ['libre', 'Libre', 'Solo el fondo: armá la tapa a mano con textos, fotos y formas.'],
 ];
 const PALETAS_TAPA = [

@@ -32,7 +32,7 @@
 #let numero-col = str(_ti("numero", ""))
 #let seguro = 6mm   // zona segura: nada importante más cerca del corte
 #let estilo-tapa = sys.inputs.at("estilo_tapa", default: T.at("estilo", default: "clasica"))
-// clasica | editorial | tipografica | minimalista | coleccion | dos-tintas | marco | cruce | centrada | foto | suiza | generativa | patron | bandas | arco | lateral | libre
+// clasica | editorial | tipografica | minimalista | coleccion | dos-tintas | marco | cruce | centrada | foto | suiza | generativa | patron | bandas | arco | lateral | ventana | mitad | redonda | horizonte | mosaico | olas | etiqueta | vertical | inicial | libre
 #let fuente-tapa = _ti("fuente_titulo", TIPO.titulos)
 
 // posiciones horizontales (desde el borde izquierdo del papel, con sangrado)
@@ -72,7 +72,8 @@
   // en la miniatura se ve la mitad derecha (la tapa)
   place(top + left, dx: -W - lomo, dy: oy, image(RAIZ + _ti("imagen_envolvente", ""), width: 2 * W + lomo + ext-der, height: alto-total, fit: "cover"))
 }
-#if _ti("imagen", "") != "" {
+// en estos diseños la foto va dentro de un marco, no a página completa
+#if _ti("imagen", "") != "" and estilo-tapa not in ("ventana", "mitad", "redonda") {
   place(top + left, dx: x-tapa + ox, dy: oy, image(RAIZ + _ti("imagen", ""), width: W + ext-der, height: alto-total, fit: "cover"))
 }
 #if T.at("imagen_contratapa", default: "") != "" and not solo-tapa {
@@ -289,6 +290,115 @@
   }))
   en-tapa(col + 11mm, H - 30mm, versal(autor-t, 9pt, peso: "bold"))
   en-tapa(col + 11mm, H - 14mm, versal(ed, 7pt, fill: tinta.transparentize(35%), peso: "regular"))
+} else if estilo-tapa in ("ventana", "mitad", "redonda") {
+  // marco para una foto o ilustración (sin imagen, queda un bloque de color)
+  let foto(w, h, radio: 0pt) = box(width: w, height: h, clip: true, radius: radio, fill: acento,
+    if _ti("imagen", "") != "" { image(RAIZ + _ti("imagen", ""), width: 100%, height: 100%, fit: "cover") })
+  if estilo-tapa == "ventana" {
+    en-tapa(0pt, 16mm, block(width: W, align(center, versal(autor-t, 9pt, peso: "bold"))))
+    en-tapa(16mm, 27mm, foto(W - 32mm, H * 0.52))
+    en-tapa(16mm, 27mm + H * 0.52 + 10mm, block(width: W - 32mm, align(center, {
+      titulo(tam-titulo(W - 32mm, 44pt), alin: center)
+      v(5mm)
+      bajada(12pt, alin: center)
+    })))
+    en-tapa(0pt, H - 12mm, block(width: W, align(center, versal(ed, 6.5pt, fill: tinta.transparentize(35%), peso: "regular"))))
+  } else if estilo-tapa == "mitad" {
+    en-tapa(0pt, -sangre, foto(W + ext-der, H * 0.58 + sangre))
+    en-tapa(14mm, H * 0.58 + 11mm, block(width: W - 28mm, {
+      titulo(tam-titulo(W - 28mm, 48pt), peso: "bold")
+      v(5mm)
+      bajada(13pt)
+    }))
+    en-tapa(14mm, H - 21mm, versal(autor-t, 9pt, fill: acento, peso: "bold"))
+    en-tapa(14mm, H - 12mm, versal(ed, 6.5pt, fill: tinta.transparentize(35%), peso: "regular"))
+  } else {
+    let d = W * 0.68
+    en-tapa(0pt, 18mm, block(width: W, align(center, versal(autor-t, 9pt, peso: "bold"))))
+    en-tapa((W - d) / 2, H * 0.16, foto(d, d, radio: 50%))
+    en-tapa(14mm, H * 0.16 + d + 12mm, block(width: W - 28mm, align(center, {
+      titulo(tam-titulo(W - 28mm, 44pt), alin: center)
+      v(5mm)
+      bajada(12pt, alin: center)
+    })))
+    en-tapa(0pt, H - 12mm, block(width: W, align(center, versal(ed, 6.5pt, fill: tinta.transparentize(35%), peso: "regular"))))
+  }
+} else if estilo-tapa == "horizonte" {
+  // un sol que asoma sobre el horizonte
+  let r = W * 0.32
+  en-tapa(W / 2 - r, H * 0.66 - r, circle(radius: r, fill: acento, stroke: none))
+  franja(H * 0.66, H * 0.34, segundo, abajo: true)
+  en-tapa(14mm, 18mm, block(width: W - 28mm, align(center, {
+    titulo(tam-titulo(W - 28mm, 56pt), peso: "bold", alin: center)
+    v(6mm)
+    bajada(13pt, alin: center)
+  })))
+  en-tapa(0pt, H - 28mm, block(width: W, align(center, versal(autor-t, 10pt, peso: "bold"))))
+  en-tapa(0pt, H - 14mm, block(width: W, align(center, versal(ed, 6.5pt, peso: "regular"))))
+} else if estilo-tapa == "mosaico" {
+  let l = W / 4
+  let colores = (acento, segundo, fondo, acento, fondo, acento, segundo, fondo)
+  for j in range(2) {
+    for i in range(4) {
+      let extra = if i == 3 { ext-der } else { 0pt }
+      en-tapa(i * l, j * l - (if j == 0 { sangre } else { 0pt }), rect(width: l + extra, height: l + (if j == 0 { sangre } else { 0pt }), fill: colores.at(j * 4 + i), stroke: none))
+    }
+  }
+  en-tapa(14mm, 2 * l + 16mm, block(width: W - 28mm, {
+    titulo(tam-titulo(W - 28mm, 52pt), peso: "bold")
+    v(6mm)
+    bajada(13pt)
+  }))
+  en-tapa(14mm, H - 22mm, versal(autor-t, 9pt, fill: acento, peso: "bold"))
+  en-tapa(14mm, H - 13mm, versal(ed, 6.5pt, fill: tinta.transparentize(35%), peso: "regular"))
+} else if estilo-tapa == "olas" {
+  for i in range(9) {
+    let y = H * 0.56 + i * H * 0.036
+    en-tapa(0pt, y, curve(stroke: (1pt + i * 0.45pt) + (if calc.even(i) { acento } else { segundo }),
+      curve.move((0pt, 0pt)),
+      curve.cubic((W * 0.25, -9mm), (W * 0.25, 9mm), (W * 0.5, 0pt)),
+      curve.cubic((W * 0.75, -9mm), (W * 0.75, 9mm), (W, 0pt))))
+  }
+  en-tapa(14mm, 20mm, block(width: W - 28mm, {
+    versal(autor-t, 9pt, fill: acento, peso: "bold")
+    v(12mm)
+    titulo(tam-titulo(W - 28mm, 58pt), peso: "bold")
+    v(6mm)
+    bajada(14pt)
+  }))
+  en-tapa(14mm, H - 10mm, versal(ed, 6.5pt, fill: tinta.transparentize(35%), peso: "regular"))
+} else if estilo-tapa == "etiqueta" {
+  en-tapa(0pt, -sangre, rect(width: W + ext-der, height: H + 2 * sangre, fill: acento, stroke: none))
+  en-tapa(15mm, H * 0.18, block(width: W - 30mm, height: H * 0.5, fill: fondo, inset: 7mm, align(center + horizon, {
+    titulo(tam-titulo(W - 44mm, 42pt), alin: center)
+    v(6mm)
+    line(length: 18mm, stroke: 0.8pt + acento)
+    v(5mm)
+    bajada(12pt, alin: center)
+    v(9mm)
+    versal(autor-t, 8.5pt, peso: "bold")
+  })))
+  en-tapa(0pt, H - 16mm, block(width: W, align(center, versal(ed, 7pt, fill: fondo, peso: "bold"))))
+} else if estilo-tapa == "vertical" {
+  // el título se lee de abajo hacia arriba
+  let largo = H - 52mm
+  en-tapa(14mm, 16mm, block(width: W * 0.5, height: largo, align(left + bottom,
+    rotate(-90deg, reflow: true, block(width: largo, titulo(tam-titulo(largo, 54pt, factor: 1.3), peso: "bold"))))))
+  en-tapa(W - 20mm, -sangre, rect(width: 20mm + ext-der, height: H + 2 * sangre, fill: acento, stroke: none))
+  en-tapa(W * 0.5 + 8mm, H * 0.62, block(width: W * 0.5 - 34mm, bajada(12pt)))
+  en-tapa(14mm, H - 24mm, versal(autor-t, 9pt, fill: acento, peso: "bold"))
+  en-tapa(14mm, H - 13mm, versal(ed, 6.5pt, fill: tinta.transparentize(35%), peso: "regular"))
+} else if estilo-tapa == "inicial" {
+  // la primera letra del título, gigante, de fondo
+  let letra = titulo-t.clusters().at(0, default: "A")
+  en-tapa(0pt, H * 0.04, block(width: W, align(center, text(font: fuente-tapa, size: H * 0.72, weight: "bold", fill: acento.transparentize(55%), top-edge: "cap-height", bottom-edge: "baseline", upper(letra)))))
+  en-tapa(14mm, H * 0.6, block(width: W - 28mm, {
+    titulo(tam-titulo(W - 28mm, 50pt), peso: "bold")
+    v(6mm)
+    bajada(13pt)
+  }))
+  en-tapa(14mm, 14mm, versal(autor-t, 9pt, peso: "bold"))
+  en-tapa(14mm, H - 13mm, versal(ed, 6.5pt, fill: tinta.transparentize(35%), peso: "regular"))
 } else if estilo-tapa == "foto" {
   // imagen a sangre (o un degradé si todavía no hay foto) y texto abajo sobre sombra
   if _ti("imagen", "") == "" {
