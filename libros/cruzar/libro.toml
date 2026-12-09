@@ -63,6 +63,7 @@ idioma          = "es"
 # ── Estilo ───────────────────────────────────────────────────
 cortes = "normales"
 viudas = true
+sangria_primero = false
 [estilo]
 norma_citas              = "chicago" # notas al pie al estilo Chicago (habitual en no ficción y periodismo)
 columnas                 = 1         # CRUZAR va a una sola columna, a todo el ancho
@@ -73,7 +74,7 @@ notas_por_capitulo       = false   # true = las notas vuelven a 1 en cada capít
 cornisa_par              = "autor"     # autor | titulo | capitulo | nada
 cornisa_impar            = "capitulo"
 folio                    = "abajo-afuera"  # abajo-afuera | abajo-centro | arriba-afuera
-color_acento             = "#8a2b22"#8A2B22"#8a2b22"#8A2B22"#0f766e"#0F766E"#000000"
+color_acento             = "#8a2b22"
 apertura                 = "centrada"   # clasica | centrada | numero | filete | banda | novela
 secciones_color          = false     # números de sección en el color de acento
 indice_analitico         = true
@@ -252,3 +253,9 @@ contratapa     = "tapa/contratapa.md"
 solapa_delantera = "tapa/solapa-delantera.md"
 solapa_trasera   = "tapa/solapa-trasera.md"
 foto_autor     = ""          # ej. "tapa/autor.jpg" (va en la solapa delantera)
+mostrar_subtitulo = true
+mostrar_autor = true
+mostrar_editorial = true
+foto_autor_forma = "rectangular"
+codigo_posicion = "derecha"
+encuadernacion = "rustica"
