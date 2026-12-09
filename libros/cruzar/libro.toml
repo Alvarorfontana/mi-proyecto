@@ -233,7 +233,7 @@ indice      = "inicio"   # inicio | final | no
 
 # ── Tapa ─────────────────────────────────────────────────────
 [tapa]
-estilo         = "clasica"   # clasica | editorial | tipografica | minimalista | coleccion | dos-tintas | marco | cruce | centrada | foto | suiza | generativa
+estilo         = "tipografica"   # clasica | editorial | tipografica | minimalista | coleccion | dos-tintas | marco | cruce | centrada | foto | suiza | generativa
 color_secundario = "#8a6420" # segundo color (Cruce, Foto, Generativa)
 coleccion      = ""          # nombre de la colección (diseño Colección)
 numero         = ""
