@@ -1,4 +1,8 @@
-# América Latina — El derecho a quedarse y la necesidad de partir
+## Título de la sección
+
+# América Latina — El derecho a quedarse 
+
+## y la necesidad de partir
 
 ::: epigrafe
 
@@ -13,7 +17,11 @@ Jorge Abelardo Ramos[^2]
 
 ## Las geografías del desarraigo entre 2006 y 2026
 
-Comienzo este recorrido por las guerras, las persecuciones, las crisis sociales y las trayectorias laborales de los últimos veinte años. No les atribuyo una causa común: sigo una misma pregunta acerca de las condiciones que vuelven inviable permanecer, las decisiones que restringen el viaje y los derechos que puede ejercer quien llega. Un país puede expulsar población y, a la vez, recibir personas que huyen de otro conflicto. Una ruta puede servir para buscar trabajo, reunirse con la familia o pedir refugio; el itinerario no determina por sí solo la condición jurídica de quien lo recorre.
+Comienzo este recorrido por las guerras, las persecuciones, las 
+
+### Título de la subsección
+
+crisis sociales y las trayectorias laborales de los últimos veinte años. No les atribuyo una causa común: sigo una misma pregunta acerca de las condiciones que vuelven inviable permanecer, las decisiones que restringen el viaje y los derechos que puede ejercer quien llega. Un país puede expulsar población y, a la vez, recibir personas que huyen de otro conflicto. Una ruta puede servir para buscar trabajo, reunirse con la familia o pedir refugio; el itinerario no determina por sí solo la condición jurídica de quien lo recorre.
 
 El informe Global Trends 2025 de ACNUR, publicado en 2026, sitúa en 41,6 millones la población del conjunto de categorías que presenta como refugiadas, incluidas personas en situaciones similares, otras necesitadas de protección internacional y refugiados palestinos bajo el mandato de UNRWA. Registra también unos nueve millones de solicitantes de asilo pendientes de resolución. Esas categorías deben distinguirse del desplazamiento dentro de las fronteras de un Estado.[^3]
 
