@@ -21,8 +21,8 @@ preset = "17x24"
 
 
 [tipografia]
-fuente          = "EB Garamond"
-fuente_titulos  = "EB Garamond"
+fuente          = "Crimson Pro"
+fuente_titulos  = "Cormorant"
 fuente_apoyo    = "Inter"
 cuerpo          = "12pt"
 interlineado    = "16.5pt"
@@ -40,11 +40,11 @@ capitulo_en_impar = true
 cornisa_par       = "autor"
 cornisa_impar     = "capitulo"
 folio             = "abajo-afuera"
-apertura          = "clasica"
+apertura          = "centrada"
 colofon           = true
-color_acento = "#000000"#000000"#8a2b22"#8A2B22"
+color_acento = "#8a2b22"#8a2b22"#8A2B22"#8a2b22"#8A2B22"#8a2b22"#8A2B22"#000000"#000000"#8a2b22"#8A2B22"
 secciones_color = false
-capitular = false
+capitular = true
 norma_citas = "apa"
 capitular_color = false
 capitular_lineas = 3

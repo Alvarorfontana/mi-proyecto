@@ -1,3 +1,5 @@
+![Título del mapa](mapas/archivo.svg){.mapa fuente="Elaboración propia"}
+
 # · Guerras y desplazamiento — Cuando el Estado falla o mata…474
 
 12.1 Siria: la guerra que reconfiguró el mundo………………………………………………………474
