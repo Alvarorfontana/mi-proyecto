@@ -1,6 +1,16 @@
 # El momento de la decisión
 
 Cuando quedarse ya no es una opción
+*texto*
+
+::: tabla
+
+| Columna | Columna |
+|---|---|
+| dato | dato |
+
+:::
+
 
 «El poder no concede nada sin una exigencia.»
 
