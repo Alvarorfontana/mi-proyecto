@@ -518,3 +518,7 @@ dialog h3 { font: 600 13px var(--marca); margin: 0 0 8px; color: var(--tinta); }
 .lado-der .cab { flex-wrap: wrap; row-gap: 6px; }
 .lado-der .der { flex-wrap: wrap; gap: 6px; }
 @media (max-width: 1500px) { #b-lupa { padding: 0 8px; } #zoom { width: 64px; } }
+
+.libro-item{display:flex;flex-direction:column;gap:4px}
+.libro-item .tarjeta-libro{flex:1}
+.libro-item .borrar-libro{align-self:flex-end;color:#b3261e}

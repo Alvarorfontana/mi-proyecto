@@ -14,10 +14,10 @@ export function tomlSet(texto, seccion, clave, valor) {
   if (ini < 0) return texto.replace(/\s*$/, '') + `\n\n[${seccion}]\n${clave} = ${tomlValor(valor)}\n`;
   let fin = lineas.length;
   for (let j = ini + 1; j < lineas.length; j++) if (lineas[j].trimStart().startsWith('[')) { fin = j; break; }
-  const patron = new RegExp('^(\\s*#?\\s*)' + reEsc(clave) + '(\\s*=\\s*)([^#\\n]*?)(\\s*#.*)?$');
+  const patron = new RegExp('^(\\s*#?\\s*)' + reEsc(clave) + '(\\s*=\\s*)("(?:\\\\.|[^"\\\\])*"|[^#\\n]*?)(\\s*#.*)?$');
   for (let j = ini + 1; j < fin; j++) {
     const m = lineas[j].match(patron);
-    if (m) { lineas[j] = `${clave}${m[2]}${tomlValor(valor)}${m[4] || ''}`; return lineas.join('\n'); }
+    if (m) { lineas[j] = `${clave}${m[2]}${tomlValor(valor)}${/^\s*#[0-9a-fA-F]{6}"/.test(m[4] || '') ? '' : m[4] || ''}`; return lineas.join('\n'); }
   }
   let k = fin;
   while (k > ini + 1 && !lineas[k - 1].trim()) k--;
