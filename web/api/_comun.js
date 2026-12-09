@@ -60,3 +60,4 @@ export async function usuarioGitHub(request) {
 }
 // Reconstrucción del taller para que Vercel tome las variables de entorno (9/12/2026).
 // Segunda reconstrucción: variable TALLER_GITHUB_TOKEN cargada (9/12/2026).
+// Tercera reconstrucción: variables cargadas en mi-proyecto-awgu (9/12/2026).
