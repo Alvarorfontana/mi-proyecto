@@ -49,11 +49,11 @@ margen_inferior = "24mm"
 
 # ── Tipografía ───────────────────────────────────────────────
 [tipografia]
-fuente          = "EB Garamond"   # texto
-fuente_titulos  = "EB Garamond"   # capítulos y secciones
+fuente          = "Crimson Pro"   # texto
+fuente_titulos  = "Cormorant"   # capítulos y secciones
 fuente_apoyo    = "Inter"         # cornisas, epígrafes de figuras, tablas (opcional)
 cuerpo          = "12pt"
-interlineado    = "17pt"          # distancia entre líneas de base (como en InDesign)
+interlineado    = "16.5pt"          # distancia entre líneas de base (como en InDesign)
 notas           = "10pt"
 sangria         = "1.2em"         # primera línea de cada párrafo
 justificado     = true
@@ -61,6 +61,8 @@ guiones         = true            # partición silábica en castellano
 idioma          = "es"
 
 # ── Estilo ───────────────────────────────────────────────────
+cortes = "normales"
+viudas = true
 [estilo]
 norma_citas              = "chicago" # notas al pie al estilo Chicago (habitual en no ficción y periodismo)
 columnas                 = 1         # CRUZAR va a una sola columna, a todo el ancho
@@ -71,8 +73,8 @@ notas_por_capitulo       = false   # true = las notas vuelven a 1 en cada capít
 cornisa_par              = "autor"     # autor | titulo | capitulo | nada
 cornisa_impar            = "capitulo"
 folio                    = "abajo-afuera"  # abajo-afuera | abajo-centro | arriba-afuera
-color_acento             = "#000000"
-apertura                 = "clasica"   # clasica | centrada | numero | filete | banda | novela
+color_acento             = "#8a2b22"#8A2B22"#0f766e"#0F766E"#000000"
+apertura                 = "centrada"   # clasica | centrada | numero | filete | banda | novela
 secciones_color          = false     # números de sección en el color de acento
 indice_analitico         = true
 colofon                  = true
@@ -81,6 +83,13 @@ colofon                  = true
 # tipo: preliminar | parte | capitulo | interludio | final
 #   interludio = capítulo sin número dentro del cuerpo (ej. Francisco)
 # Para fusionar capítulos: uní los .md y borrá la entrada que sobra.
+capitular = true
+capitular_color = false
+capitular_lineas = 3
+indice_profundidad = 2
+filete_cornisa = false
+filete_pie = false
+indice_puntos = true
 [[contenido]]
 tipo = "preliminar"
 archivo = "texto/01-palabras-sobre-cruzar.md"
