@@ -1,4 +1,5 @@
 import './estilo.css';
+import { montarDiseno } from './diseno.js';
 import { plantillaTypst } from './plantillatapa.js';
 import { parse as tomlParse } from 'smol-toml';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from '@codemirror/view';
@@ -260,6 +261,7 @@ function armarApp() {
         <button class="btn chico prim btn-nuevo-libro" id="b-nuevo-libro" title="Empezar un libro nuevo">${I.mas}Nuevo libro</button>
         <nav class="pestanas" role="tablist">
           <button role="tab" data-v="texto" aria-selected="true">Texto</button>
+          <button role="tab" data-v="diseno" aria-selected="false">Diseño</button>
           <button role="tab" data-v="estilos" aria-selected="false">Estilos</button>
           <button role="tab" data-v="tapa" aria-selected="false">Tapa</button>
           <button role="tab" data-v="libro" aria-selected="false">Libro</button>
@@ -339,6 +341,7 @@ function armarApp() {
           <div class="asistente" id="asistente" hidden></div>
         </section>
       </section>
+      <section class="vista" id="v-diseno"></section>
       <section class="vista" id="v-estilos"></section>
       <section class="vista" id="v-tapa"></section>
       <section class="vista" id="v-libro"></section>
@@ -375,6 +378,7 @@ function armarApp() {
 function verPestana(v) {
   $$('.pestanas button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === v)));
   $$('.vista').forEach((s) => s.classList.toggle('activa', s.id === 'v-' + v));
+  if (v === 'diseno') montarDiseno($('#v-diseno'));
   if (v === 'estilos') pintarEstilos();
   if (v === 'tapa') pintarTapa();
   if (v === 'produccion') pintarProduccion();
