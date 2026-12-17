@@ -1,5 +1,6 @@
 import './estilo.css';
 import { montarDiseno } from './diseno.js';
+import { montarDisenadorTapas } from './disenador-tapas.js';
 import { plantillaTypst } from './plantillatapa.js';
 import { parse as tomlParse } from 'smol-toml';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from '@codemirror/view';
@@ -264,6 +265,7 @@ function armarApp() {
           <button role="tab" data-v="diseno" aria-selected="false">Diseño</button>
           <button role="tab" data-v="estilos" aria-selected="false">Estilos</button>
           <button role="tab" data-v="tapa" aria-selected="false">Tapa</button>
+          <button role="tab" data-v="tapas-editor" aria-selected="false">Diseñador de tapas</button>
           <button role="tab" data-v="libro" aria-selected="false">Libro</button>
           <button role="tab" data-v="produccion" aria-selected="false">Producción</button>
         </nav>
@@ -344,6 +346,7 @@ function armarApp() {
       <section class="vista" id="v-diseno"></section>
       <section class="vista" id="v-estilos"></section>
       <section class="vista" id="v-tapa"></section>
+      <section class="vista" id="v-tapas-editor"></section>
       <section class="vista" id="v-libro"></section>
       <section class="vista" id="v-produccion"></section>
     </main>
@@ -381,6 +384,7 @@ function verPestana(v) {
   if (v === 'diseno') montarDiseno($('#v-diseno'));
   if (v === 'estilos') pintarEstilos();
   if (v === 'tapa') pintarTapa();
+  if (v === 'tapas-editor') montarDisenadorTapas($('#v-tapas-editor'));
   if (v === 'produccion') pintarProduccion();
   if (v === 'libro') pintarLibro();
 }
