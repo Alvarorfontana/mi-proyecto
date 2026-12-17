@@ -1,7 +1,7 @@
 // Mesa de diseño editorial: prototipo interactivo no destructivo.
 // Los objetos se guardan en el navegador y todavía no alteran los originales Typst/Markdown.
 const KEY = 'taller.diseno.v1';
-const $ = (s, r=document) => r.querySelector(s);
+const $ = (s, r=document) => r.querySelector(s);\nconst $ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const base = () => ({w:794,h:1123,items:[
   {id:'titulo',type:'text',x:82,y:100,w:620,h:100,text:'Título de la página',style:'title'},
