@@ -198,9 +198,44 @@ def main():
         lib = cfg["libro"]
         archivos = [str(dir_libro / it["archivo"]) for it in cfg["contenido"] if it["tipo"] != "parte"]
         ep = salida / "libro.epub"
+        extra = []
+        # tapa: se compone el frente con Typst y se usa de portada (si hay con qué)
+        if not a.sin_tapa:
+            try:
+                png = salida / "portada.png"
+                cmd = ["typst", "compile", "--root", str(RAIZ), "--font-path", str(FUENTES),
+                       "--input", f"libro={a.libro}", "--input", "solo_tapa=si", "--input", "paginas=200",
+                       "--input", "lomo=0mm", "--ppi", "150", str(RAIZ / "plantilla" / "tapa.typ"), str(png)]
+                r = subprocess.run(cmd, capture_output=True, text=True)
+                if r.returncode == 0 and png.exists():
+                    extra += [f"--epub-cover-image={png}"]
+                else:
+                    print("  · No pude armar la portada del EPUB; sale sin tapa.")
+            except Exception as e:
+                print(f"  · Portada del EPUB omitida: {e}")
+        # estilo y fuente del texto incrustada
+        tip = cfg.get("tipografia", {})
+        pref = tip.get("fuente", "Crimson Pro").replace(" ", "")
+        fuentes = sorted(FUENTES.glob(f"{pref}-*.ttf"))
+        css = (RAIZ / "herramientas" / "epub.css").read_text(encoding="utf-8").replace("__TEXTO__", pref)
+        if not any(f.name == f"{pref}-Regular.ttf" for f in fuentes):
+            css = "body {" + css.split("body {", 1)[1]
+            fuentes = []
+        hoja = salida / "epub.css"
+        hoja.write_text(css, encoding="utf-8")
+        for f in fuentes:
+            extra += [f"--epub-embed-font={f}"]
+        meta = ["-M", f"title={lib['titulo']}", "-M", f"subtitle={lib.get('subtitulo', '')}",
+                "-M", f"author={lib['autor']}", "-M", "lang=es"]
+        if lib.get("editorial"):
+            meta += ["-M", f"publisher={lib['editorial']}"]
+        if lib.get("anio"):
+            meta += ["-M", f"date={lib['anio']}"]
+        if lib.get("isbn"):
+            meta += ["-M", f"identifier={lib['isbn']}"]
+        meta += ["-M", f"rights=© {lib.get('anio', '')} {lib['autor']}"]
         sh(["pandoc", *archivos, "-f", "markdown-citations", "-o", str(ep), "--split-level=1",
-            "-M", f"title={lib['titulo']}", "-M", f"subtitle={lib.get('subtitulo', '')}",
-            "-M", f"author={lib['autor']}", "-M", "lang=es", "--toc", f"--resource-path={dir_libro}"])
+            *meta, "--toc", "--toc-depth=2", f"--css={hoja}", f"--resource-path={dir_libro}", *extra])
         print(f"✓ EPUB: {ep.relative_to(RAIZ)}")
 
     if a.docx:
