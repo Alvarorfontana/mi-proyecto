@@ -542,3 +542,32 @@ dialog h3 { font: 600 13px var(--marca); margin: 0 0 8px; color: var(--tinta); }
   #v-estilos .lado-der, #v-tapa .lado-der { height: 65vh; }
   .caja-3d { width: 100%; height: 65vh; }
 }
+
+
+/* ── Mesa de diseño editorial ── */
+#v-diseno.vista.activa { display:block; overflow:hidden; }
+.diseno-app { height:100%; min-height:560px; display:grid; grid-template-columns:190px minmax(420px,1fr) 230px; background:#d9ddd7; }
+.diseno-tools,.diseno-props { background:#f8f9f6; padding:16px; display:flex; flex-direction:column; gap:10px; overflow:auto; }
+.diseno-tools { border-right:1px solid var(--filete); }
+.diseno-props { border-left:1px solid var(--filete); }
+.diseno-panel-title { font:700 13px var(--marca); padding-bottom:9px; border-bottom:1px solid var(--filete); margin-bottom:3px; }
+.diseno-work { min-width:0; display:flex; flex-direction:column; overflow:hidden; }
+.diseno-toolbar { min-height:48px; padding:8px 14px; display:flex; align-items:center; gap:14px; background:#eef0eb; border-bottom:1px solid #c8cdc6; }
+.diseno-toolbar span { color:var(--tinta-suave); font-size:12px; flex:1; }
+.diseno-stage-wrap { flex:1; min-height:0; overflow:auto; padding:55px; display:flex; justify-content:center; align-items:flex-start; }
+.diseno-page { position:relative; flex:none; transform-origin:top center; background:white; box-shadow:var(--sombra-hoja); border:1px solid #c7cbc4; }
+.d-object { position:absolute; overflow:hidden; cursor:move; padding:10px; border:1px solid transparent; white-space:pre-wrap; }
+.d-object:hover { border:1px dashed #0a84b5; }
+.d-object.selected { border:1px solid #0a84b5; outline:1px solid rgba(10,132,181,.16); }
+.d-object.text { font:16px/1.55 Georgia,serif; }
+.d-object.text.title { font:bold 34px/1.12 Georgia,serif; }
+.d-object.text.caption { font:italic 12px/1.4 Georgia,serif; }
+.d-object.image { background:#edf0ec; border:1px dashed #8a939c; display:flex; flex-direction:column; justify-content:center; align-items:center; color:#69737d; gap:8px; }
+.d-object.image span { font-size:34px; }
+.d-object.shape { border:1px solid #87919a; background:rgba(10,132,181,.05); }
+.d-handle { position:absolute; width:10px; height:10px; right:-1px; bottom:-1px; background:#0a84b5; }
+.diseno-sep { height:1px; background:var(--filete); margin:4px 0; }
+.diseno-note { color:var(--tinta-suave); font-size:11.5px; line-height:1.5; }
+.diseno-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+@media(max-width:900px) { .diseno-app { grid-template-columns:150px minmax(300px,1fr); } .diseno-props { display:none; } .diseno-stage-wrap { padding:25px; } }
+@media(max-width:650px) { .diseno-app { grid-template-columns:1fr; } .diseno-tools { display:none; } .diseno-toolbar span { display:none; } }
