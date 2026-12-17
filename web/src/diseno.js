@@ -11,7 +11,7 @@ const base = () => ({w:794,h:1123,items:[
 export function montarDiseno(root) {
  let data; try { data=JSON.parse(localStorage.getItem(KEY)||'null'); } catch {}
  data ||= base();
- let selected=null, zoom=70, dragging=null;
+ let selected=null, zoom=70, dragging=null, resizing=null;
  const persist=()=>localStorage.setItem(KEY,JSON.stringify(data));
  const item=()=>data.items.find(x=>x.id===selected);
  const render=()=>{
@@ -41,9 +41,9 @@ export function montarDiseno(root) {
   $('#d-format',root).onchange=e=>{[data.w,data.h]=e.target.value.split(',').map(Number);persist();render();};
   $$('[data-add]',root).forEach(b=>b.onclick=()=>{const type=b.dataset.add;const n=data.items.length+1;const x={id:'obj-'+Date.now(),type,x:90+n*12,y:160+n*18,w:type==='text'?330:220,h:type==='text'?130:160,text:type==='text'?'Nuevo bloque de texto':type==='image'?'Colocar imagen':'Recuadro',style:type==='text'?'body':''};data.items.push(x);selected=x.id;persist();render();});
   $$('.d-object',root).forEach(el=>{
-   el.onpointerdown=e=>{selected=el.dataset.id;dragging={id:selected,px:e.clientX,py:e.clientY,x:item().x,y:item().y};el.setPointerCapture(e.pointerId);};
-   el.onpointermove=e=>{if(!dragging||dragging.id!==el.dataset.id)return;const scale=zoom/100;const x=item();x.x=Math.max(0,Math.round(dragging.x+(e.clientX-dragging.px)/scale));x.y=Math.max(0,Math.round(dragging.y+(e.clientY-dragging.py)/scale));el.style.left=x.x+'px';el.style.top=x.y+'px';};
-   el.onpointerup=()=>{if(dragging){dragging=null;persist();render();}};
+   el.onpointerdown=e=>{if(e.target.classList.contains('d-handle')){e.stopPropagation();selected=el.dataset.id;resizing={id:selected,px:e.clientX,py:e.clientY,w:item().w,h:item().h};el.setPointerCapture(e.pointerId);return;}selected=el.dataset.id;dragging={id:selected,px:e.clientX,py:e.clientY,x:item().x,y:item().y};el.setPointerCapture(e.pointerId);};
+   el.onpointermove=e=>{const scale=zoom/100;const x=data.items.find(v=>v.id===el.dataset.id);if(resizing&&resizing.id===el.dataset.id){x.w=Math.max(40,Math.round(resizing.w+(e.clientX-resizing.px)/scale));x.h=Math.max(30,Math.round(resizing.h+(e.clientY-resizing.py)/scale));el.style.width=x.w+'px';el.style.height=x.h+'px';return;}if(!dragging||dragging.id!==el.dataset.id)return;x.x=Math.max(0,Math.round(dragging.x+(e.clientX-dragging.px)/scale));x.y=Math.max(0,Math.round(dragging.y+(e.clientY-dragging.py)/scale));el.style.left=x.x+'px';el.style.top=x.y+'px';};
+   el.onpointerup=()=>{if(dragging||resizing){dragging=null;resizing=null;persist();render();}};
    el.onclick=()=>{selected=el.dataset.id;render();};
   });
   if(item()){
