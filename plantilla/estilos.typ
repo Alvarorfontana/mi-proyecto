@@ -127,7 +127,17 @@
 
 // Letra capital (usa droplet, de Eric Biedert, licencia MIT, en plantilla/terceros/droplet).
 #import "terceros/droplet/lib.typ": dropcap
-#let capitular(body) = if ESTILO.capitular {
+#import "terceros/droplet/extract.typ": extract as extraer-capital
+#let capitular(body) = if ESTILO.capitular and plano(body).len() < 110 {
+  // Arranque de uno o dos renglones: no hay texto para rodear la letra hundida (droplet falla).
+  // Va igual con letra capital, elevada sobre el renglón.
+  set par(first-line-indent: 0pt)
+  let (letra, resto) = extraer-capital(body)
+  if letra == none { body } else {
+    text(font: TIPO.titulos, size: TIPO.cuerpo * 2.6, fill: if ESTILO.capitular_color { ESTILO.acento } else { black }, top-edge: "cap-height", bottom-edge: "baseline", upper(letra))
+    resto
+  }
+} else if ESTILO.capitular {
   set par(first-line-indent: 0pt)
   dropcap(height: ESTILO.capitular_lineas, gap: 0.18em, justify: TIPO.justificado,
     font: TIPO.titulos, fill: if ESTILO.capitular_color { ESTILO.acento } else { black },

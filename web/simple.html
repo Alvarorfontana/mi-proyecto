@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imprenta: de tu texto al libro</title>
+<meta name="description" content="Pegá o subí tu texto, elegí un estilo y bajá el libro en PDF.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231B2430'/%3E%3Cpath d='M9 8v16M23 8v16M5 12h4M23 12h4M5 20h4M23 20h4' stroke='%23ECEEEA' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%230A84B5'/%3E%3C/svg%3E">
+<meta property="og:title" content="Imprenta: de tu texto al libro">
+<meta property="og:description" content="Pegá o subí tu texto, elegí un estilo y bajá el libro en PDF.">
+<meta property="og:type" content="website">
+</head>
+<body>
+<header class="s-barra"><strong>Imprenta</strong><a href="/?taller">Mis libros y opciones avanzadas</a></header>
+<div class="s-cambio" role="group" aria-label="Qué ver"><button data-panel="escribir" aria-pressed="true">Escribir</button><button data-panel="ver" aria-pressed="false">Ver el libro</button></div>
+<main class="s-main" data-panel="escribir">
+  <section class="s-izq">
+    <div class="s-fila">
+      <label class="campo"><span>Título</span><input class="entrada" id="titulo" autocomplete="off"></label>
+      <label class="campo"><span>Autor</span><input class="entrada" id="autor" autocomplete="off"></label>
+    </div>
+    <div class="campo"><span>Estilo</span><div class="s-estilos" id="estilos"></div></div>
+    <div class="campo"><span>Tamaño</span><div class="s-tam" id="tamanos"></div></div>
+    <div class="s-solapas" role="group" aria-label="Parte del libro"><button data-parte="texto" aria-pressed="true">Texto</button><button data-parte="tapa" aria-pressed="false">Tapa</button></div>
+    <div id="p-texto" class="s-parte">
+      <label class="btn s-subir"><span id="subir-txt">Subir Word o PDF</span><input type="file" id="archivo" hidden></label>
+      <div class="s-insertar" aria-label="Insertar">
+        <button data-ins="titulo">Título</button><button data-ins="subtitulo">Subtítulo</button><button data-ins="cita">Cita</button><button data-ins="nota">Nota al pie</button><button data-ins="foto">Foto</button>
+        <input type="file" id="foto" accept="image/jpeg,image/png" hidden>
+      </div>
+      <textarea class="entrada" id="texto" aria-label="Texto del libro" placeholder="Escribí o pegá acá el texto del libro."></textarea>
+      <p class="s-cuenta" id="cuenta"></p>
+      <div id="aviso" role="status"></div>
+    </div>
+    <div id="p-tapa" class="s-parte" hidden>
+      <button class="btn" id="pedido">Copiar el pedido para otra IA</button>
+      <label class="btn s-subir"><span id="tapa-txt">Subir la imagen de tapa</span><input type="file" id="tapa-img" accept="image/jpeg,image/png" hidden></label>
+      <button class="btn fant" id="tapa-quitar" hidden>Quitar la imagen</button>
+      <label class="check"><input type="checkbox" id="con-textos" checked>Poner los textos acá (la imagen viene sin letras)</label>
+      <div id="tapa-textos" class="s-parte">
+        <label class="campo"><span>Subtítulo de tapa</span><input class="entrada" id="sub" autocomplete="off"></label>
+        <label class="campo"><span>Contratapa</span><textarea class="entrada" id="contra" rows="5"></textarea></label>
+        <label class="campo"><span>Solapa: sobre el autor</span><textarea class="entrada" id="solapa1" rows="4"></textarea></label>
+        <label class="campo"><span>Otra solapa</span><textarea class="entrada" id="solapa2" rows="3"></textarea></label>
+      </div>
+    </div>
+  </section>
+  <section class="s-der">
+    <div class="s-mesa" id="mesa"><p class="s-vacio" id="vacio">Acá vas a ver el libro abierto a medida que escribís.</p></div>
+    <div class="s-pie">
+      <div class="s-pasar"><button class="btn" id="ant" aria-label="Páginas anteriores">‹</button><span id="pag">Sin páginas</span><button class="btn" id="sig" aria-label="Páginas siguientes">›</button></div>
+      <button class="btn prim" id="bajar" disabled>Bajar el libro (PDF)</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="/src/simple.js"></script>
+</body>
+</html>

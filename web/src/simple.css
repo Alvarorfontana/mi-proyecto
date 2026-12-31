@@ -1,0 +1,55 @@
+/* Modo simple: pantalla partida (split screen). Usa los colores y letras de estilo.css */
+body { display: flex; flex-direction: column; height: 100dvh; font-size: 15px; }
+[hidden] { display: none !important; }
+.s-barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--tinta); color: var(--papel); padding: 12px 20px; }
+.s-barra strong { font: 700 20px/1 var(--marca); }
+.s-barra a { color: var(--papel); font-size: 13px; text-align: right; }
+.s-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; }
+.s-izq { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; overflow: auto; background: var(--hoja); border-right: 1px solid var(--filete); }
+.s-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.campo { min-width: 0; }
+.campo > span { font-size: 13px; }
+.s-izq .entrada { font-size: 16px; }
+.s-izq input.entrada { height: 42px; }
+.s-izq .btn, .s-pie .btn { height: 44px; justify-content: center; font-size: 14.5px; }
+.s-estilos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.s-tam { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.s-estilos button, .s-tam button { border: 1px solid var(--filete); background: var(--blanco); border-radius: var(--radio-chico); padding: 8px 4px; min-height: 44px; cursor: pointer; font-size: 13px; line-height: 1.25; min-width: 0; }
+.s-estilos b { display: block; font-size: 25px; line-height: 1.15; font-weight: 600; }
+.s-tam small { display: block; color: var(--tinta-suave); }
+.s-estilos [aria-pressed=true], .s-tam [aria-pressed=true] { border-color: var(--cian); box-shadow: inset 0 0 0 1px var(--cian); background: var(--cian-velo); }
+.s-solapas, .s-cambio { display: grid; grid-template-columns: 1fr 1fr; background: var(--mesa); padding: 3px; border-radius: var(--radio-chico); }
+.s-solapas button, .s-cambio button { border: 0; background: none; min-height: 40px; border-radius: 4px; font-weight: 600; cursor: pointer; }
+.s-solapas [aria-pressed=true], .s-cambio [aria-pressed=true] { background: var(--blanco); }
+.s-parte { display: flex; flex-direction: column; gap: 10px; }
+#p-texto { flex: 1; }
+.s-insertar { display: flex; flex-wrap: wrap; gap: 6px; }
+.s-insertar button { border: 1px solid var(--filete); background: var(--blanco); border-radius: var(--radio-chico); min-height: 40px; padding: 0 11px; font-size: 13.5px; font-weight: 600; cursor: pointer; flex: 1 0 auto; }
+#texto { flex: 1; min-height: 260px; line-height: 1.6; }
+.s-cuenta { margin: 0; font-size: 13px; color: var(--tinta-suave); }
+#aviso:not(:empty) { background: var(--magenta-velo); border-radius: var(--radio-chico); padding: 10px 12px; font-size: 14px; }
+.check { font-size: 14px; }
+.s-der { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--mesa); }
+.s-mesa { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 20px; position: relative; }
+.s-mesa canvas { background: #fff; display: block; box-shadow: var(--sombra-hoja); flex: none; }
+.s-mesa canvas { cursor: zoom-in; }
+.s-mesa.lupa { display: flex; align-items: flex-start; justify-content: flex-start; }
+.s-mesa.lupa canvas { cursor: zoom-out; }
+.s-mesa .hueco { flex: none; }
+.s-vacio { color: var(--tinta-suave); max-width: 30ch; text-align: center; font-size: 16px; }
+.s-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: var(--hoja); border-top: 1px solid var(--filete); }
+.s-pasar { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.s-pasar .btn { width: 44px; padding: 0; font-size: 20px; }
+.s-cambio { display: none; margin: 10px 16px 0; }
+@media (max-width: 820px) {
+  .s-barra { padding: 12px 16px; }
+  .s-barra a { font-size: 12.5px; max-width: 20ch; }
+  .s-cambio { display: grid; }
+  .s-main { grid-template-columns: minmax(0, 1fr); margin-top: 10px; }
+  .s-main[data-panel=escribir] .s-der, .s-main[data-panel=ver] .s-izq { display: none; }
+  .s-izq { border: 0; padding: 14px 16px 24px; }
+  .s-estilos { grid-template-columns: 1fr 1fr; }
+  .s-mesa { padding: 10px; }
+  .s-pie { flex-direction: column; padding: 10px 16px 14px; }
+  .s-pie .btn.prim { width: 100%; }
+}

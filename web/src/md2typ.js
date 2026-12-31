@@ -48,6 +48,15 @@ function clases(tok) {
   return (attr(tok, 'class') || '').split(/\s+/).filter(Boolean);
 }
 
+// Una imagen que no está no frena el libro: en su lugar sale un recuadro que lo avisa.
+export function marcarFaltantes(typ, existe, faltan = new Set()) {
+  return typ.replace(/#figura\("([^"]+)"/g, (todo, ruta) => {
+    if (existe(ruta)) return todo;
+    faltan.add(ruta);
+    return `#((src, ..resto) => block(width: 100%, inset: 10pt, stroke: 0.6pt + rgb("#C2185B"), align(center, text(size: 9pt, fill: rgb("#C2185B"))[Falta la imagen: #src.split("/").last()])))("${ruta}"`;
+  });
+}
+
 export function convertir(fuente, { sinNumero = false, base = '/' } = {}) {
   const env = {};
   const tokens = md.parse(fuente, env);

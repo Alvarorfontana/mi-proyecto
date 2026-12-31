@@ -21,11 +21,11 @@ const pedir = (accion, datos = {}, transfer = []) =>
 let listo = null;
 let renderer = null;
 
-export function iniciarMotor() {
+export function iniciarMotor(soloFamilias = null) {
   if (!listo) {
     listo = (async () => {
       const cat = await (await fetch('/fuentes/catalogo.json')).json();
-      const fuentes = cat.map((c) => new URL('/fuentes/' + c.archivo, location.origin).href);
+      const fuentes = cat.filter((c) => !soloFamilias || soloFamilias.includes(c.familia)).map((c) => new URL('/fuentes/' + c.archivo, location.origin).href);
       await pedir('iniciar', { fuentes });
       renderer = createTypstRenderer();
       await renderer.init({ getModule: () => rendererWasm });

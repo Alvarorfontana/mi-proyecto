@@ -36,7 +36,14 @@ def md_a_typst(md: Path, destino: Path, libro: str, sin_numero: bool):
             "--wrap=none", "--lua-filter", str(FILTRO),
             "-M", f"sin_numero={'true' if sin_numero else 'false'}",
             "-M", f"base=/libros/{libro}/"])
-    destino.write_text('#import "/plantilla/estilos.typ": *\n\n' + r.stdout, encoding="utf-8")
+    def figura(m):
+        if (RAIZ / m[1].lstrip("/")).exists():
+            return m[0]
+        print(f"  ⚠ Falta la imagen {m[1]} (en {md.name}): en su lugar sale un recuadro.")
+        return ('#((src, ..resto) => block(width: 100%, inset: 10pt, stroke: 0.6pt + rgb("#C2185B"), '
+                'align(center, text(size: 9pt, fill: rgb("#C2185B"))[Falta la imagen: #src.split("/").last()])))("' + m[1] + '"')
+    cuerpo = re.sub(r'#figura\("([^"]+)"', figura, r.stdout)
+    destino.write_text('#import "/plantilla/estilos.typ": *\n\n' + cuerpo, encoding="utf-8")
 
 
 def contar_paginas(pdf: Path) -> int:

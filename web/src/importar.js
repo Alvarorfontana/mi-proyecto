@@ -192,6 +192,23 @@ function armarCapitulo(c, op) {
   return { ...c, md: md.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n', informe };
 }
 
+// Word deja todas las notas al final del documento: cada una va al capítulo que la llama.
+const RE_DEF_MD = /^\[\^([^\]]+)\]:/;
+function repartirNotas(items) {
+  const caps = items.filter((c) => c.tipo === 'capitulo');
+  const llama = (c, id) => c.cuerpo.some((p) => !RE_DEF_MD.test(p) && p.includes(`[^${id}]`));
+  for (const c of caps) {
+    c.cuerpo = c.cuerpo.filter((p) => {
+      const id = p.match(RE_DEF_MD)?.[1];
+      if (!id || llama(c, id)) return true;
+      const destino = caps.find((x) => x !== c && llama(x, id) && !x.cuerpo.some((q) => q.match(RE_DEF_MD)?.[1] === id));
+      if (!destino) return true;
+      destino.cuerpo.push(p);
+      return false;
+    });
+  }
+}
+
 // Punto de entrada: devuelve [{tipo:'parte'|'capitulo', titulo, md?, palabras, informe}]
 export function importarTexto(texto, opciones = {}) {
   const op = { ...OPCIONES_IMPORTAR, ...opciones };
@@ -203,7 +220,7 @@ export function importarTexto(texto, opciones = {}) {
   ps.forEach((p, i) => {
     let t = tipoParrafo(p, i, ps);
     // el primer renglón corto y sin punto final es el título del capítulo
-    if (i === 0 && op.cortar && t.tipo !== 'parte' && p.length < 160 && !/[.;,:]$/.test(p)) t = { tipo: 'capitulo', texto: p };
+    if (i === 0 && op.cortar && t.tipo !== 'parte' && p.length < 160 && !/[.;,:]$/.test(p)) t = { tipo: 'capitulo', texto: p.replace(/^#+\s*/, '') };
     if (op.cortar && t.tipo === 'parte') {
       // «PARTE I» solo, con el nombre de la parte en el párrafo siguiente
       const m = t.texto.match(RE_PARTE);
@@ -235,6 +252,7 @@ export function importarTexto(texto, opciones = {}) {
     if (t.tipo === 'sub') { actual.cuerpo.push('\u0003### ' + t.texto); return; }
     actual.cuerpo.push(p);
   });
+  repartirNotas(items);
   return items.map((c) => {
     if (c.tipo === 'parte') return c;
     if (!c.titulo) c.titulo = 'Sin título';

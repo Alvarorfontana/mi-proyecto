@@ -37,15 +37,15 @@ function htmlAMarkdown(html) {
     else if (tag === 'table') bloques.push([...n.querySelectorAll('tr')].map((tr) => '| ' + [...tr.children].map((c) => c.textContent.trim()).join(' | ') + ' |').join('\n'));
     else bloques.push(t);
   }
-  return bloques.join('\n\n') + (notas.length ? '\n\n' + notas.join('\n') : '') + '\n';
+  return bloques.join('\n\n') + (notas.length ? '\n\n' + notas.join('\n\n') : '') + '\n';
 }
 
 async function leerWord(archivo) {
   const mammoth = (await import('mammoth/mammoth.browser.js')).default;
   const r = await mammoth.convertToHtml({ arrayBuffer: await archivo.arrayBuffer() }, {
-    styleMap: [...[1, 2, 3, 4, 5, 6].flatMap((n) => [`p[style-name='toc ${n}'] => !`, `p[style-name='TOC ${n}'] => !`, `p[style-name='TDC ${n}'] => !`, `p[style-name='Tdc ${n}'] => !`]), "p[style-name='TOC Heading'] => !", "p[style-name='Título de TDC'] => !","p[style-name='Title'] => h1:fresh", "p[style-name='Título'] => h1:fresh", "p[style-name='Subtitle'] => h2:fresh", "p[style-name='Subtítulo'] => h2:fresh"],
+    styleMap: [...['Quote', 'Intense Quote', 'Block Text', 'Cita', 'Cita destacada', 'Texto de bloque'].map((n) => `p[style-name='${n}'] => blockquote:fresh`), ...[1, 2, 3, 4, 5, 6].flatMap((n) => [`p[style-name='toc ${n}'] => !`, `p[style-name='TOC ${n}'] => !`, `p[style-name='TDC ${n}'] => !`, `p[style-name='Tdc ${n}'] => !`]), "p[style-name='TOC Heading'] => !", "p[style-name='Título de TDC'] => !","p[style-name='Title'] => h1:fresh", "p[style-name='Título'] => h1:fresh", "p[style-name='Subtitle'] => h2:fresh", "p[style-name='Subtítulo'] => h2:fresh"],
   });
-  return htmlAMarkdown(r.value);
+  return { texto: htmlAMarkdown(r.value), imagenes: (r.value.match(/<img /g) || []).length };
 }
 
 async function leerPdf(archivo) {
@@ -72,7 +72,7 @@ export const TIPOS_MANUSCRITO = '.docx,.pdf,.txt,.md,.markdown,text/plain,applic
 
 export async function leerManuscrito(archivo) {
   const n = archivo.name.toLowerCase();
-  if (n.endsWith('.docx')) return { texto: await leerWord(archivo), tipo: 'Word' };
+  if (n.endsWith('.docx')) return { ...(await leerWord(archivo)), tipo: 'Word' };
   if (n.endsWith('.pdf')) return { texto: await leerPdf(archivo), tipo: 'PDF' };
   if (n.endsWith('.doc')) throw new Error('Ese es un Word viejo (.doc). Abrilo en Word y guardalo como .docx («Guardar como» → Documento de Word).');
   if (n.endsWith('.odt') || n.endsWith('.pages') || n.endsWith('.rtf')) throw new Error('Guardalo como Word (.docx) o PDF y subilo de nuevo.');

@@ -10,7 +10,7 @@ import { syntaxHighlighting, HighlightStyle } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 
 import { GitHub } from './github.js';
-import { convertir, primerTitulo } from './md2typ.js';
+import { convertir as convertirMd, marcarFaltantes, primerTitulo } from './md2typ.js';
 import { principal, nombreTyp, lomoMm, contarPaginasPdf } from './armado.js';
 import { tomlSet, tomlContenido } from './toml.js';
 import { importarTexto, capituloEsIndice, tipoSugerido } from './importar.js';
@@ -64,6 +64,8 @@ const S = {
   seqPrevia: 0, tPrevia: null,
 };
 const base = () => `/libros/${S.slug}/`;
+const existeImagen = (r) => yaCargado(r) || S.arbol.some((e) => e.path === r.replace(/^\//, ''));
+const convertir = (md, op) => marcarFaltantes(convertirMd(md, op), existeImagen);
 const rutaLibro = (p) => `libros/${S.slug}/${p}`;
 
 /* ═════════ arranque ═════════ */
@@ -255,6 +257,7 @@ function armarApp() {
     <header class="barra">
       <div class="fila">
         <div class="logo">${I.registro}Taller</div>
+        <a class="btn chico" href="/simple.html" title="Pasar un texto a libro en tres pasos">Modo simple</a>
         <button class="btn chico btn-libros" id="b-libros" title="Ver todos tus libros, abrir uno o empezar uno nuevo">${I.libro || ''}Mis libros</button>
         <select class="selector-libro" id="sel-libro" aria-label="Libro"></select>
         <button class="btn chico prim btn-nuevo-libro" id="b-nuevo-libro" title="Empezar un libro nuevo">${I.mas}Nuevo libro</button>
@@ -795,7 +798,7 @@ function contarPalabras() {
 }
 function siguienteNota(t) { const ns = [...t.matchAll(/\[\^(\d+)\]/g)].map((m) => +m[1]); return ns.length ? Math.max(...ns) + 1 : 1; }
 // Foto, mapa o gráfico en el interior: subir o elegir una imagen del libro, con pie, fuente y tamaño.
-function dialogoFoto(sel = '') {
+function dialogoFoto(sel = '', queEs = 'foto') {
   const v = S.editor; const { from, to } = v.state.selection.main;
   const ya = S.arbol.map((e) => e.path).filter((p) => p.startsWith(rutaLibro('')) && /\.(jpe?g|png|svg|gif|webp)$/i.test(p) && !/\/tapa\//.test(p)).map((p) => p.slice(rutaLibro('').length));
   const d = dialogo(`<h2>Imagen en el texto</h2>
@@ -810,6 +813,7 @@ function dialogoFoto(sel = '') {
         <option value="pagina=completa">Página completa (dentro de los márgenes)</option><option value="sangrado=si">Página a sangre (sin márgenes)</option><option value="apaisado=si">Apaisada (girada, ocupa una página)</option></select></label>
     </div>
     <p class="sutil" style="margin:0">Para imprimir conviene que la foto tenga al menos 1.800 px de ancho (300 ppp en 15 cm).</p>`, [['Cancelar'], ['Insertar', 'prim']]);
+  $('#fo-tipo', d).value = queEs;
   let ruta = null;
   $('#fo-subir', d).onclick = async () => { const r = await subirFoto('imagenes'); if (r) { ruta = r; $('#fo-elegida', d).textContent = 'Subida: ' + r; } };
   const lista = $('#fo-lista', d); if (lista) lista.onchange = () => { ruta = lista.value || null; };
@@ -843,7 +847,7 @@ function insertar(tipo) {
     case 'recuadro': bloque(`::: recuadro\n\n${sel || 'Texto del recuadro.'}\n\n:::`); break;
     case 'leyenda': bloque(`::: leyenda\n\n${sel || 'Fuente: …'}\n\n:::`); break;
     case 'foto': dialogoFoto(sel); return;
-    case 'mapa': bloque(`![${sel || 'Título del mapa'}](mapas/archivo.svg){.mapa fuente="Elaboración propia"}`); break;
+    case 'mapa': dialogoFoto(sel, 'mapa'); return;
     case 'tabla': bloque('::: tabla\n\n| Columna | Columna |\n|---|---|\n| dato | dato |\n\n:::'); break;
   }
   const cambios = [{ from, to, insert: ins }];
