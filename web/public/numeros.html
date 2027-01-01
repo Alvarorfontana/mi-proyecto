@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Números del taller</title>
+<style>
+@font-face{font-family:Bricolage;src:url(/ui-fonts/bricolage-grotesque-700-latin.woff2) format("woff2");font-weight:700}
+@font-face{font-family:Manrope;src:url(/ui-fonts/manrope-500-latin.woff2) format("woff2");font-weight:500}
+body{margin:0;background:#ECEEEA;color:#1B2430;font:500 15px/1.5 Manrope,sans-serif}main{max-width:640px;margin:0 auto;padding:40px 20px}
+h1{font:700 26px Bricolage,sans-serif;margin:0 0 20px}ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+li{background:#fff;border-radius:8px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:16px}b{font:700 30px Bricolage,sans-serif}p{color:#5B6673;font-size:13px}
+</style></head><body><main><h1>Números del taller</h1><ul id="n"><li>Cargando…</li></ul>
+<p>Cuenta navegadores, no personas con nombre. Si alguien entra desde el celular y la computadora, suma dos. No incluye lo que hacés con tu cuenta.</p></main>
+<script>
+const T={personas:'Entraron por primera vez',word:'Textos subidos o pegados',pdf:'Libros armados en PDF',guardados:'Guardaron en su computadora'};
+fetch('/api/contar',{cache:'no-store'}).then(r=>r.json()).then(d=>{document.getElementById('n').innerHTML=Object.entries(T).map(([k,t])=>`<li><span>${t}</span><b>${d[k]??'—'}</b></li>`).join('')}).catch(()=>{document.getElementById('n').innerHTML='<li>No pude leer los números. Probá en un rato.</li>'});
+</script></body></html>

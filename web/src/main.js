@@ -28,6 +28,7 @@ import { MODELOS, MODELOS_GEMINI, PROVEEDORES, ACCIONES, preguntar, modelosGemin
 import { instalarPasamanos, entrarConClave, iaDelServidor } from './servidor.js';
 import { leerManuscrito, TIPOS_MANUSCRITO } from './leerarchivo.js';
 import { SupabaseAlmacen, configBase, guardarConfigBase, sesionActual, entrarConGoogle, entrarConCorreo, salir as salirBase, supa } from './almacen-supabase.js';
+import { hayCarpetas, elegirCarpeta, olvidarCarpeta, carpetaDe, permiso, escribirEn, hacerZip } from './carpeta.js';
 import { AlmacenLocal, armarCopia, leerCopia } from './almacen-local.js';
 
 /* ═════════ utilidades ═════════ */
@@ -255,6 +256,8 @@ async function conectar() {
     const pref = leer('taller.libro', null);
     await abrirLibro(S.libros.includes(pref) ? pref : S.libros[0]);
     if (libroVacio()) bienvenida();
+    if (S.gh.esLocal && !leer('taller.contado', 0)) { escribir('taller.contado', 1); contar('personas'); }
+    carpetaDe(S.slug).then(async (c) => { if (c && !(await permiso(c))) { S.carpetaPausada = true; marcarEstado(); } });
   } finally { cargando(null); }
 }
 
@@ -270,8 +273,8 @@ function bienvenida() {
       <button type="button" data-como="pegar">${I.mas}<b>Pegar el texto</b><span>Lo copiás de donde lo tengas.</span></button>
       <button type="button" data-como="escribir">${I.libro || I.mas}<b>Escribir desde cero</b><span>Empezás con una hoja en blanco.</span></button>
     </div>
-    ${local ? '<p class="sutil">No hace falta clave. El libro se guarda solo en este navegador y nadie más lo ve. Si cambiás de aparato, bajá una copia desde «Mis libros».</p>' : ''}
-    ${local ? '<div class="otras"><label class="btn chico fant">Abrir una copia<input type="file" accept=".libro,application/json" hidden></label><button type="button" class="btn chico fant" data-como="cuenta">Tengo cuenta o clave</button></div>' : ''}
+    ${local ? '<p class="sutil">No hace falta clave. El libro se guarda solo en este navegador y nadie más lo ve. Después podés guardarlo entero en tu computadora.</p>' : ''}
+    ${local ? '<div class="otras"><label class="btn chico fant">Abrir un libro guardado<input type="file" accept=".libro,application/json" hidden></label><button type="button" class="btn chico fant" data-como="cuenta">Tengo cuenta o clave</button></div>' : ''}
   </div></dialog>`);
   document.body.append(d); d.addEventListener('close', () => d.remove()); d.showModal();
   $$('[data-como]', d).forEach((b) => (b.onclick = () => {
@@ -284,14 +287,76 @@ function bienvenida() {
   }));
   const arch = $('.otras input', d); if (arch) arch.onchange = () => { d.close(); abrirCopia(arch.files[0]); };
 }
+// Contador de uso: solo suma uno, sin datos de la persona. No cuenta a quien entra con cuenta o clave.
+function contar(que) { if (S.gh?.esLocal && !/^(localhost|127\.)/.test(location.hostname)) fetch('/api/contar?que=' + que, { method: 'POST', keepalive: true }).catch(() => {}); }
+
+/* ── guardar en la computadora ── */
+const nombreArchivo = () => (S.cfg.libro?.titulo || S.slug).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w .-]+/g, '').trim().slice(0, 60) || 'libro';
+async function archivosParaGuardar({ textos = true } = {}) {
+  const n = nombreArchivo(), out = { [`${n}.libro`]: await armarCopia(S.gh, S.slug) };
+  const a = S.libroArmado;
+  if (a?.slug === S.slug) { out[`${n} - interior.pdf`] = new Blob([a.interior]); if (a.tapa) out[`${n} - tapa.pdf`] = new Blob([a.tapa]); }
+  if (textos) {
+    for (const c of (S.cfg.contenido || []).filter((x) => x.archivo)) out['Textos/' + c.archivo.split('/').pop().replace(/\.md$/, '.txt')] = new Blob(['\ufeff' + (S.textos.get(c.archivo) || '')]);
+    for (const e of S.arbol.filter((x) => x.path.startsWith(rutaLibro('')) && /\.(jpe?g|png|svg|webp|gif)$/i.test(x.path))) out['Imagenes/' + e.path.split('/').pop()] = new Blob([await S.gh.bytes(e.path)]);
+  }
+  return out;
+}
+async function guardarEnCarpeta({ preguntar = false } = {}) {
+  const c = await carpetaDe(S.slug); if (!c) return false;
+  if (!(await permiso(c, preguntar))) { S.carpetaPausada = true; marcarEstado(); return false; }
+  await escribirEn(c, await archivosParaGuardar()); S.carpetaPausada = false; marcarEstado(); return true;
+}
+async function guardarEnCompu() {
+  const puede = hayCarpetas(), actual = puede ? await carpetaDe(S.slug) : null;
+  const d = dialogo(`<h2>Guardar en tu computadora</h2>
+    <p style="margin:0">Se guarda el libro completo: el archivo para seguir editándolo, los textos, las imágenes y el PDF si ya lo armaste.</p>
+    <div class="caminos dos">
+      ${puede ? `<button type="button" data-g="carpeta">${I.libro || I.bajar}<b>${actual ? 'Cambiar de carpeta' : 'Elegir una carpeta'}</b><span>${actual ? `Ahora se guarda en «${esc(actual.name)}» con cada cambio.` : 'El taller la mantiene al día solo.'}</span></button>` : ''}
+      <button type="button" data-g="zip">${I.bajar}<b>Bajar todo junto</b><span>Un archivo .zip para guardar donde quieras.</span></button>
+    </div>
+    ${actual ? '<button type="button" class="btn chico fant" data-g="olvidar" style="justify-self:start">Dejar de guardar en esa carpeta</button>' : ''}
+    <p class="sutil" style="margin:0">Para seguir en otro aparato: «Mis libros» → «Abrir un libro de mi computadora» y elegí el archivo que termina en .libro.</p>`, [['Cerrar']]);
+  $$('[data-g]', d).forEach((b) => (b.onclick = async () => {
+    const que = b.dataset.g;
+    try {
+      if (que === 'olvidar') { await olvidarCarpeta(S.slug); S.carpetaPausada = false; marcarEstado(); d.close(); return toast('Listo: ya no se guarda en esa carpeta. Lo que estaba queda ahí.'); }
+      // la carpeta se elige primero: el navegador solo lo permite justo después del clic
+      const c = que === 'carpeta' ? await elegirCarpeta(S.slug) : null;
+      d.close(); toast('Guardando en tu computadora…');
+      if (hayCambios()) await guardarTodo({ auto: true });
+      const archivos = await archivosParaGuardar();
+      if (c) { await escribirEn(c, archivos); S.carpetaPausada = false; marcarEstado(); toast(`Guardado en «${c.name}». Desde ahora se actualiza solo.`); }
+      else {
+        const u = URL.createObjectURL(await hacerZip(archivos));
+        const a = h(`<a href="${u}" download="${esc(nombreArchivo())}.zip"></a>`); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+        toast('Bajado. Está en tu carpeta de Descargas.');
+      }
+      contar('guardados');
+    } catch (e) { if (e.name !== 'AbortError') toast('No pude guardar: ' + e.message); }
+  }));
+}
+async function lugarOcupado() {
+  if (!S.gh?.esLocal || !navigator.storage?.estimate) return '';
+  const { usage = 0, quota = 0 } = await navigator.storage.estimate(); if (!quota) return '';
+  const t = (b) => (b >= 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB');
+  S.casiLleno = usage / quota > 0.8;
+  return S.casiLleno ? `Queda poco lugar en este navegador (${t(usage)} de ${t(quota)}). Usá «Guardar y quitar de acá» con los libros que ya terminaste: después los volvés a abrir.` : `Lugar usado en este navegador: ${t(usage)} de ${t(quota)}.`;
+}
+// Libera lugar: primero se baja el libro y recién cuando la persona confirma que lo tiene, se quita.
+async function sacarLibro(slug, titulo) {
+  if (!(await bajarCopia(slug))) return;
+  const d = dialogo(`<h2>¿Ya tenés «${esc(titulo)}» en tu computadora?</h2><p style="margin:0">Se bajó el archivo <b>${esc(slug)}.libro</b>. Fijate que esté en Descargas antes de quitarlo de acá. Para volver a editarlo: «Mis libros» → «Abrir un libro de mi computadora».</p>`, [['Todavía no, dejarlo acá'], ['Sí, quitarlo de acá', 'prim']]);
+  d.addEventListener('close', () => { if (d.returnValue === '1') eliminarLibro(slug, titulo, true); });
+}
 async function bajarCopia(slug) {
   try {
     if (slug === S.slug && hayCambios()) await guardarTodo({ auto: true });
     toast('Preparando la copia…');
     const u = URL.createObjectURL(await armarCopia(S.gh, slug));
     const a = h(`<a href="${u}" download="${slug}.libro"></a>`); document.body.append(a); a.click(); a.remove();
-    toast('Copia bajada. Guardala en un lugar seguro.');
-  } catch (e) { toast('No pude armar la copia: ' + e.message); }
+    toast('Bajado. Está en tu carpeta de Descargas.'); return true;
+  } catch (e) { toast('No pude armar la copia: ' + e.message); return false; }
 }
 async function abrirCopia(archivo) {
   if (!archivo) return;
@@ -302,7 +367,7 @@ async function abrirCopia(archivo) {
     await S.gh.commitVarios(Object.fromEntries(Object.entries(c.archivos).map(([p, b]) => [`libros/${slug}/${p}`, b])), 'Copia abierta');
     S.arbol = await S.gh.arbol();
     S.libros = S.arbol.map((e) => e.path.match(/^libros\/([^/]+)\/libro\.toml$/)?.[1]).filter(Boolean);
-    S.originales.clear(); S.textos.clear();
+    S.originales.clear(); S.textos.clear(); S.cfg = null;
     await abrirLibro(slug); pintarSelectorLibros(); toast('Copia abierta.');
   } catch (e) { toast(e.message); } finally { cargando(null); }
 }
@@ -518,7 +583,8 @@ async function misLibros() {
   const d = dialogo(`<h2>Mis libros</h2>
     <p class="sutil" style="margin-top:4px">Cada libro se guarda solo, en su propia carpeta. Elegí uno para seguir trabajando donde lo dejaste, o empezá uno nuevo.</p>
     <div class="lista-libros" id="ml-lista"><p class="sutil">Cargando…</p></div>
-    <label class="btn chico" style="margin-top:10px;justify-self:start">${I.subir}Abrir una copia<input type="file" id="ml-copia" accept=".libro,application/json" hidden></label>`, [['Cerrar'], ['＋ Nuevo libro', 'prim']]);
+    <p class="sutil" id="ml-lugar" style="margin:10px 0 0"></p>
+    <label class="btn chico" style="margin-top:10px;justify-self:start">${I.subir}Abrir un libro de mi computadora<input type="file" id="ml-copia" accept=".libro,application/json" hidden></label>`, [['Cerrar'], ['＋ Nuevo libro', 'prim']]);
   d.addEventListener('close', () => { if (d.returnValue === '1') nuevoLibro(); });
   $('#ml-copia', d).onchange = (e) => { const a = e.target.files[0]; d.close(); abrirCopia(a); };
   const datos = await Promise.all(S.libros.map(async (l) => {
@@ -528,16 +594,19 @@ async function misLibros() {
   $('#ml-lista', d).innerHTML = datos.map((x) => `<div class="libro-item"><button type="button" class="tarjeta-libro ${x.l === S.slug ? 'actual' : ''}" data-l="${esc(x.l)}">
       <b>${esc(x.t)}</b><span>${esc(x.a)}${x.a ? ' · ' : ''}${x.n} ${x.n === 1 ? 'capítulo' : 'capítulos'}</span>${x.l === S.slug ? '<em>abierto ahora</em>' : '<em>Abrir →</em>'}</button>
       <button type="button" class="btn chico fant" data-copia="${esc(x.l)}">Bajar copia</button>
+      ${datos.length > 1 && S.gh.esLocal ? `<button type="button" class="btn chico fant" data-sacar-libro="${esc(x.l)}" data-t="${esc(x.t)}">Guardar y quitar de acá</button>` : ''}
       ${datos.length > 1 ? `<button type="button" class="btn chico fant borrar-libro" data-borrar="${esc(x.l)}" data-t="${esc(x.t)}">Eliminar</button>` : ''}</div>`).join('');
+  $$('[data-sacar-libro]', d).forEach((b) => (b.onclick = () => { d.close(); sacarLibro(b.dataset.sacarLibro, b.dataset.t); }));
+  lugarOcupado().then((t) => { if (t && $('#ml-lugar', d)) $('#ml-lugar', d).textContent = t; });
   $$('[data-copia]', d).forEach((b) => (b.onclick = () => bajarCopia(b.dataset.copia)));
   $$('[data-borrar]', d).forEach((b) => (b.onclick = () => { d.close(); eliminarLibro(b.dataset.borrar, b.dataset.t); }));
   $$('[data-l]', d).forEach((b) => (b.onclick = () => { d.close(); if (b.dataset.l !== S.slug) abrirLibro(b.dataset.l); }));
 }
 
 // Borra la carpeta completa del libro (pide confirmación escribiendo ELIMINAR).
-async function eliminarLibro(slug, titulo) {
+async function eliminarLibro(slug, titulo, yaGuardado = false) {
   if (S.libros.length < 2) return toast('Es el único libro: creá otro antes de eliminarlo.');
-  const r = await pedirTexto(`Eliminar «${titulo}» (carpeta ${slug})`, 'Se borran sus textos, tapa e imágenes. Escribí ELIMINAR para confirmar.', '');
+  const r = yaGuardado ? 'ELIMINAR' : await pedirTexto(`Eliminar «${titulo}» (carpeta ${slug})`, 'Se borran sus textos, tapa e imágenes. Escribí ELIMINAR para confirmar.', '');
   if (r === null) return;
   if (r.toUpperCase() !== 'ELIMINAR') return toast('No se eliminó nada.');
   const actual = slug === S.slug;
@@ -551,6 +620,7 @@ async function eliminarLibro(slug, titulo) {
     S.arbol = S.arbol.filter((e) => !e.path.startsWith(`libros/${slug}/`));
     S.libros = S.libros.filter((l) => l !== slug);
     clearTimeout(tBorrador);
+    olvidarCarpeta(slug).catch(() => {});
     try { localStorage.removeItem(claveBorrador().replace(/[^/]*$/, slug)); } catch {}
     if (actual) { S.textos.clear(); S.originales.clear(); S.cfg = null; S.slug = null; await abrirLibro(S.libros[0]); }
     else pintarSelectorLibros();
@@ -656,6 +726,7 @@ archivo = "texto/01-capitulo-1.md"
 }
 
 async function nuevoLibro() {
+  if (hayCambios()) await guardarTodo({ auto: true });
   if (hayCambios() && !confirm('Hay cambios sin guardar en este libro. ¿Seguir igual?')) return;
   const formatos = Object.entries(S.presets?.formatos || { '15x21': { ancho: '150mm', alto: '210mm' } });
   const d = dialogo(`<h2>Nuevo libro</h2>
@@ -682,7 +753,7 @@ async function nuevoLibro() {
       await S.gh.commitVarios(archivos, `Libro nuevo: ${titulo}`);
       S.arbol = await S.gh.arbol();
       S.libros = S.arbol.map((e) => e.path.match(/^libros\/([^/]+)\/libro\.toml$/)?.[1]).filter(Boolean);
-      S.originales.clear(); S.textos.clear();
+      S.originales.clear(); S.textos.clear(); S.cfg = null;
       await abrirLibro(slug);
       pintarSelectorLibros();
       if (manuscrito) asistenteImportar(manuscrito);
@@ -695,10 +766,11 @@ async function nuevoLibro() {
 }
 
 async function abrirLibro(slug) {
+  if (S.slug && hayCambios()) await guardarTodo({ auto: true });
   if (S.slug && hayCambios() && !confirm('Hay cambios sin guardar. ¿Cambiar de libro igual?')) { $('#sel-libro').value = S.slug; return; }
   cargando('Abriendo el libro…');
   try {
-    S.slug = slug; escribir('taller.libro', slug); $('#sel-libro').value = slug;
+    S.carpetaPausada = false; S.slug = slug; escribir('taller.libro', slug); $('#sel-libro').value = slug;
     S.textos.clear(); S.originales.clear(); S.actual = null;
     S.cfgTexto = await S.gh.texto(rutaLibro('libro.toml'));
     S.originales.set('libro.toml', S.cfgTexto);
@@ -745,7 +817,7 @@ function marcarEstado() {
   const e = $('#estado'); if (!e) return;
   const sucio = hayCambios();
   e.classList.toggle('sucio', sucio);
-  $('span:last-child', e).textContent = guardando ? 'Guardando…' : sucio ? (S.conf.autoguardar === false ? 'Cambios sin guardar' : 'Cambios sin guardar · se guardan solos') : 'Todo guardado';
+  $('span:last-child', e).textContent = guardando ? 'Guardando…' : sucio ? (S.conf.autoguardar === false ? 'Cambios sin guardar' : 'Cambios sin guardar · se guardan solos') : S.carpetaPausada ? 'Tocá Guardar para seguir con tu carpeta' : 'Todo guardado';
   if (sucio && !guardando) programarAutoguardado();
   $$('#lista .it').forEach((it) => it.classList.toggle('cambiado', S.textos.get(it.dataset.a) !== S.originales.get(it.dataset.a)));
 }
@@ -1139,9 +1211,11 @@ function programarAutoguardado() {
   tAuto = setTimeout(() => { if (hayCambios() && !guardando) guardarTodo({ auto: true }); }, 40000);
 }
 async function guardarTodo({ auto = false } = {}) {
+  auto = auto === true;
   if (guardando) return;
+  const carpeta = () => guardarEnCarpeta({ preguntar: !auto }).catch((e) => { toast('El libro está guardado, pero no pude escribir en tu carpeta: ' + e.message); return false; });
   const cambios = cambiosPendientes();
-  if (!cambios.length) { if (!auto) toast('Ya está todo guardado.'); return; }
+  if (!cambios.length) { if (!auto) toast((await carpeta()) ? 'Todo guardado, también en tu carpeta.' : 'Ya está todo guardado.'); return; }
   guardando = true; clearTimeout(tAuto);
   const b = $('#b-guardar'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Guardando…';
   const est = $('#estado span:last-child'); if (est) est.textContent = 'Guardando…';
@@ -1153,7 +1227,7 @@ async function guardarTodo({ auto = false } = {}) {
       S.originales.set(k, v);
       if (!S.arbol.some((e) => e.path === rutaLibro(k))) S.arbol.push({ path: rutaLibro(k) });
     }
-    marcarEstado(); guardarBorrador();
+    marcarEstado(); guardarBorrador(); carpeta();
     if (!auto) toast(cambios.length === 1 ? 'Guardado.' : `Guardados ${cambios.length} capítulos y ajustes de una vez.`);
   } catch (e) {
     toast((auto ? 'No se pudo guardar solo: ' : '') + e.message + (auto ? ' Tus cambios siguen acá; tocá Guardar.' : ''));
@@ -2559,6 +2633,7 @@ function pintarProduccion() {
       <div class="nota" id="pr-msg" style="font-size:12.5px;color:var(--tinta-suave)"></div>
       <div class="cifras" id="cifras">${ult ? cifras(ult) : ''}</div>
       <div class="descargas" id="descargas"></div>
+      <button type="button" class="btn" id="b-compu" style="justify-self:start;margin-top:12px">${I.bajar}Guardar todo en mi computadora</button>
     </div>
     <div class="bloque">
       <h2><span class="solo-simple">Antes de mandarlo a imprimir</span><span class="avz">Control de imprenta</span></h2>
@@ -2607,6 +2682,7 @@ function pintarProduccion() {
     </div>
   </div>`;
   marcarAvanzados('produccion');
+  $('#b-compu').onclick = guardarEnCompu;
   $('#b-armar').onclick = armarAca;
   $('#b-ppp').onclick = revisarResolucion;
   $('#b-ficha').onclick = fichaTecnica;
@@ -2644,11 +2720,13 @@ async function armarAca() {
     urls = [[blob(r.bytes), 'Interior para imprenta', `${nombre}-interior.pdf`]];
     if (rt.ok) urls.push([blob(rt.bytes), 'Tapa para imprenta', `${nombre}-tapa.pdf`]);
     if (rg.ok) urls.push([blob(rg.bytes), 'Tapa con guías', `${nombre}-tapa-guias.pdf`]);
-    S.libroArmado = { interior: r.bytes, tapa: rt.ok ? rt.bytes : null, fecha: Date.now() };
+    S.libroArmado = { slug: S.slug, interior: r.bytes, tapa: rt.ok ? rt.bytes : null, fecha: Date.now() };
     const ult = { paginas, lomo, fecha: Date.now() };
     escribir('taller.paginas.' + S.slug, ult);
     $('#cifras').innerHTML = cifras(ult);
+    contar('pdf');
     $('#descargas').innerHTML = botonesPdf(urls);
+    guardarEnCarpeta().catch(() => {});
     paso(`Listo en ${r.segundos.toFixed(0)} segundos.${paginas % 16 ? ` Para pliegos de 16 faltan ${16 - (paginas % 16)} páginas.` : ''}`, 1);
     pintarLista();
   } catch (e) { msg.innerHTML = `<div class="error" style="margin-top:8px">${esc(e.message)}</div>`; }
@@ -3441,7 +3519,7 @@ function asistenteImportar(archivoInicial = null) {
       primero ||= archivo;
     }
     cambiarContenido(l);
-    d.close();
+    d.close(); contar('word');
     if (primero) { abrirTexto(primero); verLado('paginas'); }
     toast(`Listo: ${caps.length} ${caps.length === 1 ? 'capítulo creado' : 'capítulos creados'}. Se guardan solos en un momento.`);
   };
@@ -3520,7 +3598,7 @@ async function compaginar() {
     paso('Componiendo la tapa…');
     const { lomo } = await prepararTapa(paginas);
     const rt = await compilar('/plantilla/tapa.typ', { libro: S.slug, paginas: String(paginas), lomo: lomo.toFixed(2) + 'mm', guias: 'no' }, 'pdf');
-    S.libroArmado = { interior: r.bytes, tapa: rt.ok ? rt.bytes : null, fecha: Date.now() };
+    S.libroArmado = { slug: S.slug, interior: r.bytes, tapa: rt.ok ? rt.bytes : null, fecha: Date.now() };
     escribir('taller.paginas.' + S.slug, { paginas, lomo, fecha: Date.now() });
     pr.innerHTML = '';
     pintarLibro();
@@ -3638,9 +3716,9 @@ function dialogoAjustes() {
   if (S.gh?.esLocal) {
     const d = dialogo(`<h2>Ajustes</h2>
       <p>Tus libros están guardados en este navegador. Nadie más los ve.</p>
-      <div class="acciones" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="aj-copia">${I.bajar}Bajar una copia de este libro</button><button type="button" class="btn fant" id="aj-cuenta">Entrar con cuenta o clave</button></div>
+      <div class="acciones" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="aj-copia">${I.bajar}Guardar en mi computadora</button><button type="button" class="btn fant" id="aj-cuenta">Entrar con cuenta o clave</button></div>
       <label class="campo" style="margin-top:12px"><span>Clave gratuita de Gemini (opcional, para el asistente)</span><input class="entrada" id="a-gemini" type="password" value="${esc(S.conf.gemini || '')}"><small>Se crea gratis en aistudio.google.com/apikey. Queda solo en este navegador.</small></label>`, [['Cerrar'], ['Guardar', 'prim']]);
-    $('#aj-copia', d).onclick = () => bajarCopia(S.slug);
+    $('#aj-copia', d).onclick = () => { d.close(); guardarEnCompu(); };
     $('#aj-cuenta', d).onclick = async () => { if (hayCambios()) await guardarTodo({ auto: true }); d.close(); pantallaIngreso(); };
     d.addEventListener('close', () => { if (d.returnValue !== '1') return; S.conf.gemini = $('#a-gemini', d).value.trim(); if (S.conf.gemini) S.conf.proveedor = 'gemini'; escribir('taller.conf', S.conf); toast('Ajustes guardados.'); if (S.vista === 'asistente') pintarAsistente(); });
     return;

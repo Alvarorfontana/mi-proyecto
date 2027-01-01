@@ -13,10 +13,13 @@ export function instalarPasamanos(cabeceras, { soloIA = false } = {}) {
     const url = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : entrada.url;
     let nuevo = null;
     if (url.startsWith('https://api.github.com/') && !soloIA) {
-      // imágenes y fuentes del repo (público): directo del depósito de GitHub, sin pasar por el servidor
+      // imágenes y fuentes del repo
       const m = url.match(/^https:\/\/api\.github\.com\/repos\/([^/]+)\/([^/]+)\/contents\/([^?]+)\?ref=([^&]+)/);
       if (m && (!init.method || init.method === 'GET') && BINARIO.test(decodeURIComponent(m[3]))) {
-        return original(`https://raw.githubusercontent.com/${m[1]}/${m[2]}/${decodeURIComponent(m[4])}/${m[3]}`, { cache: 'no-store' });
+// en dos pasos, porque el código es privado: el servidor da un enlace firmado y el archivo baja directo de GitHub
+        const ficha = '/api/gh/' + url.slice('https://api.github.com/'.length);
+        return original(ficha, { headers: { ...cabeceras(), Accept: 'application/vnd.github.object+json' }, cache: 'no-store' })
+          .then(async (r) => { if (!r.ok) return r; const { download_url: enlace } = await r.json(); return enlace ? original(enlace, { cache: 'no-store' }) : new Response('{}', { status: 404 }); });
       }
       nuevo = '/api/gh/' + url.slice('https://api.github.com/'.length);
     } else if (url.startsWith('https://api.groq.com/openai/v1/')) nuevo = '/api/ia/groq/' + url.slice('https://api.groq.com/openai/v1/'.length);
