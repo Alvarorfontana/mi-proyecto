@@ -37,7 +37,8 @@
   "y": 54,
   "ancho": 22,
   "borde": "#d9a441",
-  "grosor": 1.5
+  "grosor": 1.5,
+  "rol": "filete"
  },
  {
   "tipo": "texto",

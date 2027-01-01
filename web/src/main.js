@@ -15,6 +15,8 @@ import { principal, nombreTyp, lomoMm, contarPaginasPdf } from './armado.js';
 import { tomlSet, tomlContenido } from './toml.js';
 import { importarTexto, capituloEsIndice, tipoSugerido } from './importar.js';
 import { diffWords } from 'diff';
+import { textoLimpio, refrescarTexto } from './textolimpio.js';
+import { proporcion, pixeles, pedidoTapa, encajar, perdida, coloresBorde } from './tapahecha.js';
 import { revisarOrtotipografia, REGLAS } from './ortotipo.js';
 import { abrirPdf, marcadores, dibujarPagina, lienzoPagina } from './compaginar.js';
 import { ESTILOS_IMAGEN, ENCUADRES, armarPrompt, generarPollinations, generarGemini } from './imagenia.js';
@@ -259,11 +261,11 @@ function armarApp() {
         <select class="selector-libro avz" id="sel-libro" aria-label="Libro"></select>
         <button class="btn chico prim btn-nuevo-libro avz" id="b-nuevo-libro" title="Empezar un libro nuevo">${I.mas}Nuevo libro</button>
         <nav class="pestanas" role="tablist">
-          <button role="tab" data-v="texto" aria-selected="true">Texto</button>
-          <button role="tab" data-v="estilos" aria-selected="false">Estilos</button>
-          <button role="tab" data-v="tapa" aria-selected="false">Tapa</button>
+          <button role="tab" data-v="texto" aria-selected="true"><span class="solo-simple">1 · Texto</span><span class="avz">Texto</span></button>
+          <button role="tab" data-v="estilos" aria-selected="false"><span class="solo-simple">2 · Diseño</span><span class="avz">Estilos</span></button>
+          <button role="tab" data-v="tapa" aria-selected="false"><span class="solo-simple">3 · Tapa</span><span class="avz">Tapa</span></button>
           <button role="tab" class="avz" data-v="libro" aria-selected="false">Libro</button>
-          <button role="tab" data-v="produccion" aria-selected="false">Producción</button>
+          <button role="tab" data-v="produccion" aria-selected="false"><span class="solo-simple">4 · Imprimir</span><span class="avz">Producción</span></button>
         </nav>
         <div class="der">
           <span class="estado" id="estado"><span class="punto"></span><span>Guardado</span></span>
@@ -288,7 +290,7 @@ function armarApp() {
           <div class="pie">
             <button class="btn chico" id="b-nuevo">${I.mas}Capítulo</button>
             <button class="btn chico avz" id="b-parte">${I.mas}Parte</button>
-            <button class="btn chico prim" id="b-importar" title="Subí el manuscrito (Word, PDF o texto) o pegalo, y el taller lo arma solo">${I.subir}Subir manuscrito</button>
+            <button class="btn chico prim" id="b-importar" title="Subí el manuscrito (Word, PDF o texto) o pegalo, y el taller lo arma solo">${I.subir}<span class="solo-simple">Subir Word</span><span class="avz">Subir manuscrito</span></button>
             <button class="btn chico fant avz" id="b-otros">Otros textos</button>
           </div>
           <div class="resumen" id="resumen"></div>
@@ -299,7 +301,7 @@ function armarApp() {
             <button data-ins="cursiva" title="Cursiva (Ctrl+I)"><i>Cursiva</i></button>
             <button data-ins="negrita" title="Negrita (Ctrl+B)"><b>Negrita</b></button>
             <span class="sep"></span>
-            <button data-ins="seccion">Sección</button>
+            <button data-ins="seccion"><span class="solo-simple">Subtítulo</span><span class="avz">Sección</span></button>
             <button class="avz" data-ins="subseccion">Subsección</button>
             <button data-ins="nota">Nota al pie</button>
             <span class="sep"></span>
@@ -357,6 +359,7 @@ function armarApp() {
   $('#b-nuevo-libro').onclick = nuevoLibro;
   $('#sel-libro').onchange = (e) => { if (e.target.value === '__nuevo') { e.target.value = S.slug; nuevoLibro(); } else abrirLibro(e.target.value); };
   $$('.pestanas button').forEach((b) => (b.onclick = () => verPestana(b.dataset.v)));
+  crearEditor();
   $('#b-guardar').onclick = guardarTodo;
   $$('[data-panel]').forEach((b) => (b.onclick = () => verPanel(b.dataset.panel)));
   $('#lista').addEventListener('click', (e) => { if (!e.target.closest('.acc') && $('#v-texto').classList.contains('ver-indice')) setTimeout(() => verPanel('editor'), 0); });
@@ -375,7 +378,6 @@ function armarApp() {
   $('#zoom').oninput = () => { escribir('taller.zoom', +$('#zoom').value); aplicarZoom(); };
   $$('[data-zoom]').forEach((b) => (b.onclick = () => { const z = $('#zoom'); z.value = Math.max(40, Math.min(300, +z.value + +b.dataset.zoom)); z.oninput(); }));
   $('#b-lupa').onclick = () => { const on = $('#b-lupa').getAttribute('aria-pressed') !== 'true'; $('#b-lupa').setAttribute('aria-pressed', String(on)); $('#b-lupa').classList.toggle('prim', on); lupa(on); };
-  crearEditor();
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); guardarTodo(); }
   });
@@ -386,8 +388,8 @@ function armarApp() {
    La vista simple (la de entrada) muestra solo lo necesario para hacer un libro.
    Lo avanzado lleva la clase «avz»: se oculta con CSS, así que los valores siguen puestos y se guardan igual. */
 const AVANZADOS = {
-  estilos: ['Página de créditos', 'Sangría y espacios', 'Letras', 'Página y capítulos'],
-  tapa: ['Motivo del patrón', 'Solapas', 'Código de barras', 'Textos y fotos libres', 'Tapa para tiendas'],
+  estilos: ['Página de créditos', 'Sangría y espacios', 'Página y capítulos'],
+  tapa: ['Imagen con IA', 'Fotos de fondo', 'Motivo del patrón', 'Solapas', 'Código de barras', 'Textos y fotos libres', 'Tapa para tiendas'],
   produccion: ['Armado en GitHub', 'Versiones publicadas', 'Pruebas de autor', 'Cerrar pliegos', 'Simulador de páginas'],
 };
 const esVistaSimple = () => leer('taller.vista', 'simple') !== 'completa';
@@ -397,6 +399,7 @@ function ponerVista(simple) {
   const b = $('#b-vista');
   b.textContent = simple ? 'Más opciones' : 'Vista simple';
   b.title = simple ? 'Mostrar todas las herramientas' : 'Mostrar solo lo necesario';
+  S.editor?.dispatch({ effects: refrescarTexto.of(null) });
   if (!simple) return;
   // si quedó abierto algo que ahora no se ve, se vuelve a lo principal
   if ($('.pestanas .avz[aria-selected=true]')) verPestana('texto');
@@ -802,7 +805,7 @@ function extensionesEditor() {
   return [
     history(), drawSelection(), highlightActiveLine(), highlightSelectionMatches(),
     EditorView.lineWrapping, markdown(), syntaxHighlighting(resaltado),
-    campoMarcas, ...(S.conf.ortografia === false ? [] : [ortografiaNavegador]),
+    campoMarcas, textoLimpio(esVistaSimple), ...(S.conf.ortografia === false ? [] : [ortografiaNavegador]),
     EditorState.phrases.of({ 'Find': 'Buscar', 'Replace': 'Reemplazar', 'next': 'siguiente', 'previous': 'anterior', 'all': 'todos', 'match case': 'mayúsculas', 'by word': 'palabra entera', 'replace': 'reemplazar', 'replace all': 'reemplazar todos', 'close': 'cerrar', 'regexp': 'expresión regular' }),
     keymap.of([
       { key: 'Mod-i', run: () => { insertar('cursiva'); return true; } },
@@ -1152,6 +1155,29 @@ function aplicarCambiosConfig(cambios) {
   enviarConfig(); marcarEstado();
 }
 
+// vista simple: letra y espacios con palabras comunes. Cada opción pone varios valores juntos.
+const AJUSTES_SIMPLES = [
+  ['tam', 'Tamaño de la letra', [['Chica', 10.5], ['Mediana', 11.5], ['Grande', 12.5], ['Muy grande', 14]]],
+  ['aire', 'Espacio entre renglones', [['Justo', 1.28], ['Normal', 1.37], ['Aireado', 1.5]]],
+  ['margen', 'Márgenes', [['Angostos', ['17mm', '13mm', '15mm', '18mm']], ['Normales', ['20mm', '16mm', '18mm', '22mm']], ['Amplios', ['23mm', '20mm', '22mm', '26mm']]]],
+  ['parrafo', 'Entre párrafos', [['Como en los libros', ['1.2em', '0pt']], ['Con un espacio', ['0pt', '6pt']]]],
+];
+function ajusteSimple(clave, v) {
+  const t = S.cfg.tipografia || {}, pt = parseFloat(t.cuerpo) || 11, il = parseFloat(t.interlineado) || pt * 1.37;
+  const r = (x) => +x.toFixed(2) + 'pt';
+  if (clave === 'tam') return { 'tipografia.cuerpo': r(v), 'tipografia.interlineado': r(v * il / pt) };
+  if (clave === 'aire') return { 'tipografia.interlineado': r(pt * v) };
+  if (clave === 'margen') return Object.fromEntries(['interior', 'exterior', 'superior', 'inferior'].map((k, i) => ['formato.margen_' + k, v[i]]));
+  return { 'tipografia.sangria': v[0], 'tipografia.sangria_primero': false, 'tipografia.espacio_antes': '0pt', 'tipografia.espacio_despues': v[1] };
+}
+function marcarAjustes() {
+  const t = S.cfg.tipografia || {}, f = S.cfg.formato || {}, pt = parseFloat(t.cuerpo) || 11, aire = (parseFloat(t.interlineado) || pt * 1.37) / pt;
+  const cerca = (ops, v, tol) => { const i = ops.reduce((a, o, j) => (Math.abs(o[1] - v) < Math.abs(ops[a][1] - v) ? j : a), 0); return Math.abs(ops[i][1] - v) <= tol ? i : -1; };
+  const cual = { tam: cerca(AJUSTES_SIMPLES[0][2], pt, 0.55), aire: cerca(AJUSTES_SIMPLES[1][2], aire, 0.07),
+    margen: AJUSTES_SIMPLES[2][2].findIndex(([, v]) => aMm(v[0]) === aMm(f.margen_interior, 20) && aMm(v[1]) === aMm(f.margen_exterior, 16)),
+    parrafo: parseFloat(t.espacio_despues || 0) > 0 ? 1 : 0 };
+  $$('[data-aj]').forEach((b) => { const [k, i] = b.dataset.aj.split(':'); b.setAttribute('aria-pressed', String(cual[k] === +i)); });
+}
 // nombre, sangría, espacio antes, espacio después
 const SANGRIAS_STD = [
   ['Libro (estándar)', '1.2em', '0pt', '0pt'],
@@ -1165,7 +1191,7 @@ function pintarEstilos() {
   const formatos = Object.entries(S.presets.formatos).map(([k, f]) => [k, `${k.replace('x', ' × ')}  (${parseFloat(f.ancho)} × ${parseFloat(f.alto)} mm)`]);
   v.innerHTML = `
   <div class="form" id="f-estilos">
-    <h2>Estilos del libro</h2>
+    <h2><span class="solo-simple">Diseño del libro</span><span class="avz">Estilos del libro</span></h2>
     <p>Los cambios se ven en las páginas de la derecha y se guardan solos.</p>
     <div class="grupo ia-todo ${claveIA() ? '' : 'avz'}"><h3>Diseño completo con IA</h3>
       <p class="sutil" style="margin:0 0 10px">La IA lee el comienzo del libro y propone todo junto: diseño interior, letra capital, medida, color, diseño de tapa, paleta, letra del título, texto de contratapa e idea para la imagen. Te muestra la propuesta y la aplicás si te gusta. Usa Gemini o Groq gratis (se activan en Texto → Asistente).</p>
@@ -1208,15 +1234,17 @@ function pintarEstilos() {
       </div>
       <small class="sutil">Se puede usar pt, mm o em. Ejemplos: 6pt, 5mm, 1.2em.</small>
     </div>
-    <div class="grupo"><h3>Letras</h3><div class="grilla">
-      <div class="campo ancho"><span>Texto</span>${selectorLetra('tipografia.fuente', 'Migrar no es un acto ilegal, es un acto humano.')}</div>
-      <div class="campo ancho"><span>Títulos</span>${selectorLetra('tipografia.fuente_titulos', 'América Latina')}</div>
-      <div class="campo ancho"><span>Apoyo: cornisas, pies y tablas</span>${selectorLetra('tipografia.fuente_apoyo', 'Fuente: ACNUR, 2024')}</div>
+    <div class="grupo"><h3><span class="solo-simple">Letra y espacios</span><span class="avz">Letras</span></h3>
+      <div class="ajustes-simples solo-simple">${AJUSTES_SIMPLES.map(([k, n, ops]) => `<div class="campo"><span>${n}</span><div class="segmento" role="group" aria-label="${n}">${ops.map(([o], i) => `<button type="button" data-aj="${k}:${i}">${o}</button>`).join('')}</div></div>`).join('')}</div>
+      <div class="grilla">
+      <div class="campo ancho"><span><span class="solo-simple">Tipo de letra del texto</span><span class="avz">Texto</span></span>${selectorLetra('tipografia.fuente', 'Migrar no es un acto ilegal, es un acto humano.')}</div>
+      <div class="campo ancho"><span><span class="solo-simple">Tipo de letra de los títulos</span><span class="avz">Títulos</span></span>${selectorLetra('tipografia.fuente_titulos', 'América Latina')}</div>
+      <div class="grilla ancho avz"><div class="campo ancho"><span>Apoyo: cornisas, pies y tablas</span>${selectorLetra('tipografia.fuente_apoyo', 'Fuente: ACNUR, 2024')}</div>
       ${campo('tipografia.cuerpo', 'Cuerpo')}${campo('tipografia.interlineado', 'Interlineado')}
       ${campo('tipografia.notas', 'Notas al pie')}
       ${opciones('tipografia.cortes', 'Cortes de palabra en el margen', [['normales', 'Normales'], ['pocos', 'Pocos (menos guiones)'], ['ninguno', 'Ninguno (sin partir palabras)']])}
       <div class="campo"><span>Viudas y huérfanas</span>${campo('tipografia.viudas', 'Evitar renglones sueltos', 'check')}</div>
-      <div class="ancho">${campo('tipografia.justificado', 'Texto justificado', 'check')}${campo('tipografia.guiones', 'Partición silábica en castellano', 'check')}</div>
+      <div class="ancho">${campo('tipografia.justificado', 'Texto justificado', 'check')}${campo('tipografia.guiones', 'Partición silábica en castellano', 'check')}</div></div>
     </div></div>
     <div class="grupo"><h3>Página y capítulos</h3><div class="grilla">
       ${opciones('estilo.cornisa_par', 'Cornisa en página par', [['autor', 'Autor'], ['titulo', 'Título del libro'], ['capitulo', 'Capítulo'], ['nada', 'Nada']])}
@@ -1251,6 +1279,11 @@ function pintarEstilos() {
     for (const [ruta, v] of Object.entries(valores)) { const el = $(`[data-c="${ruta}"]`, f); if (el.type === 'checkbox') el.checked = v; else el.value = v; }
     if (aplicar()) pintarPlano(f, aplicar);
   };
+  $$('[data-aj]', f).forEach((b) => (b.onclick = () => {
+    const [k, i] = b.dataset.aj.split(':'); poner(ajusteSimple(k, AJUSTES_SIMPLES.find((a) => a[0] === k)[2][+i][1]));
+    marcarAjustes(); $('#b-ver-estilos').click();
+  }));
+  marcarAjustes();
   $$('[data-sangria]', f).forEach((b) => (b.onclick = () => {
     const [, sangria, antes, despues] = SANGRIAS_STD[+b.dataset.sangria];
     poner({ 'tipografia.sangria': sangria, 'tipografia.sangria_primero': false, 'tipografia.espacio_antes': antes, 'tipografia.espacio_despues': despues });
@@ -1544,9 +1577,10 @@ function pintarTapa() {
   v.innerHTML = `
   <div class="form" id="f-tapa">
     <h2>Tapa</h2>
-    <p>Elegí un diseño y una paleta; después ajustá a mano. El lomo se calcula con las páginas del último armado y el papel elegido.</p>
+    <p><span class="solo-simple">Podés traer una tapa ya hecha o elegir un diseño del taller. El lomo se calcula solo.</span><span class="avz">Elegí un diseño y una paleta; después ajustá a mano. El lomo se calcula con las páginas del último armado y el papel elegido.</span></p>
     <div class="acciones" style="margin-bottom:14px"><button type="button" class="btn prim" data-3d>Ver en 3D</button><button type="button" class="btn avz" data-plantilla="pdf">${I.bajar}Plantilla PDF</button><button type="button" class="btn avz" data-plantilla="svg">${I.bajar}Plantilla SVG</button></div>
-    <div class="grupo"><h3>Diseño <small class="sutil"><span class="avz">${ESTILOS_TAPA.length} modelos ·</span> las miniaturas son tu tapa real</small></h3>
+    <div class="grupo" id="tapa-hecha"></div>
+    <div class="grupo"><h3><span class="solo-simple">O elegí un diseño del taller</span><span class="avz">Diseño</span> <small class="sutil"><span class="avz">${ESTILOS_TAPA.length} modelos ·</span> las miniaturas son tu tapa real</small></h3>
       <div class="estilos-tapa galeria" role="radiogroup">${ESTILOS_TAPA.map(([k, n, d]) => `<button type="button" class="est-tapa ${TAPAS_SIMPLES.includes(k) ? '' : 'avz'}" role="radio" aria-checked="${k === estilo}" data-est="${k}" title="${esc(d)}"><span class="mini mini-real" data-mini="${k}"><span class="spin"></span></span><span>${n}</span></button>`).join('')}</div>
     </div>
     <div class="grupo"><h3>Colores</h3>
@@ -1645,7 +1679,7 @@ function pintarTapa() {
   const bd = $('#b-desarmar', f); if (bd) bd.onclick = desarmarDiseno;
   $('#b-el-foto').onclick = async () => { const ruta = await subirFoto(); if (ruta) agregarElemento({ tipo: 'foto', cara: 'tapa', archivo: ruta, x: 12, y: 55, ancho: 76, alto: 30, ajuste: 'cover' }); };
   pintarElementos();
-  pintarIaTapa();
+  pintarIaTapa(); pintarTapaHecha();
   const isbnInp = $('[data-c="libro.isbn"]', f);
   const verIsbn = () => { const r = revisarIsbn(isbnInp.value); $('#isbn-estado').innerHTML = r ? `<div class="aviso ${r.ok ? 'bien' : 'mal'}">${esc(r.texto)}</div>` : ''; };
   isbnInp.addEventListener('input', verIsbn); verIsbn();
@@ -1742,6 +1776,98 @@ async function tapaEbook(formato) {
     const a = h(`<a href="${u}" download="${S.slug}-tapa-ebook.${formato}"></a>`); document.body.append(a); a.click(); a.remove();
     toast(`Tapa para ebook: ${c.width} × ${c.height} px.`);
   } catch (e) { toast('No pude armar la tapa: ' + e.message); }
+}
+
+/* ── tapa ya hecha (Gemini, ChatGPT o un diseñador) ── */
+const ESTILOS_HECHA = [['', 'Que lo elija Gemini'], ['Fotografía documental, sobria y periodística', 'Foto documental'], ['Ilustración editorial moderna, formas simples y pocos colores', 'Ilustración'], ['Tipográfico y minimalista: mucho aire y el título como protagonista', 'Minimalista'], ['Novela literaria, atmósfera evocadora y elegante', 'Literario'], ['Grabado en madera, dos tintas, textura de papel', 'Grabado']];
+function medidasHecha(cual) {
+  const g = geometriaTapa(), t = S.cfg.tapa || {};
+  const borde = aMm(t.solapa, 0) > 0 && t.encuadernacion !== 'dura' ? aMm(t.pliegue_solapa, 3) : g.sg; // hacia la solapa o hacia el corte
+  const lomo = g.caras.lomo[1], alto = g.H + 2 * g.sg;
+  if (cual !== 'entera') return { ancho: g.W + borde, alto, sangre: g.sg, derecha: borde, W: g.W, H: g.H };
+  const ancho = 2 * g.W + lomo + 2 * borde, pct = (x) => Math.round(x / ancho * 100);
+  return { ancho, alto, sangre: g.sg, derecha: borde, entera: true, W: g.W, H: g.H, lomo, partes: [pct(g.W + borde), pct(lomo), pct(g.W + borde)] };
+}
+function pintarTapaHecha() {
+  const caja = $('#tapa-hecha'); if (!caja) return;
+  const L = S.cfg.libro || {}, t = S.cfg.tapa || {};
+  const c = S.hecha ||= {}; if (c.slug !== S.slug) S.hecha = Object.assign(c, { slug: S.slug, cual: 'frente', tema: '', estilo: '' });
+  const m = medidasHecha(c.cual), [prop] = proporcion(m.ancho, m.alto);
+  const pedido = () => pedidoTapa(medidasHecha(c.cual), { titulo: (t.titulo || L.titulo || '').replace(/\s*\|\s*/g, ' '), subtitulo: t.subtitulo || L.subtitulo, autor: L.autor, editorial: L.editorial, tema: c.tema.trim() || `${L.titulo || ''}${L.subtitulo ? ': ' + L.subtitulo : ''}`, estilo: c.estilo });
+  caja.innerHTML = `<h3>Traer una tapa hecha en Gemini</h3>
+    <ol class="pasos-hecha">
+      <li><b>Contá de qué trata el libro</b>
+        <textarea class="entrada" rows="3" id="th-tema" placeholder="Ej.: crónicas de familias que cruzan fronteras en América Latina. Quiero que transmita esperanza.">${esc(c.tema)}</textarea>
+        <div class="grilla"><label class="campo"><span>Estilo</span><select class="entrada" id="th-estilo">${ESTILOS_HECHA.map(([v, n]) => `<option value="${esc(v)}" ${v === c.estilo ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="campo"><span>Qué va a dibujar</span><select class="entrada" id="th-cual"><option value="frente">Solo el frente (lo más seguro)</option><option value="entera" ${c.cual === 'entera' ? 'selected' : ''}>Tapa, lomo y contratapa</option></select></label></div></li>
+      <li><b>Copiá el pedido y pegalo en Gemini</b><small>Ya lleva el título, el autor y la medida: proporción ${prop}, para ${m.ancho.toFixed(0)} × ${m.alto.toFixed(0)} mm (${pixeles(m.ancho)} × ${pixeles(m.alto)} píxeles).</small>
+        <div class="acciones"><button type="button" class="btn prim" id="th-copiar">Copiar el pedido</button><a class="btn" href="https://gemini.google.com/app" target="_blank" rel="noopener">Abrir Gemini</a></div>
+        <details class="prompt-ia"><summary>Ver el pedido</summary><textarea class="entrada" rows="12" id="th-pedido" readonly>${esc(pedido())}</textarea></details></li>
+      <li><b>Bajá la imagen y subila acá</b><small>El taller la encaja en la medida del libro.</small>
+        <div class="acciones"><label class="btn prim">${I.subir}Subir la tapa<input type="file" id="th-archivo" accept="image/*" hidden></label></div></li>
+    </ol>`;
+  const refrescar = () => { c.tema = $('#th-tema').value; c.estilo = $('#th-estilo').value; $('#th-pedido').value = pedido(); };
+  $('#th-tema').oninput = refrescar; $('#th-estilo').onchange = refrescar;
+  $('#th-cual').onchange = () => { refrescar(); c.cual = $('#th-cual').value; pintarTapaHecha(); };
+  $('#th-copiar').onclick = async () => {
+    try { await navigator.clipboard.writeText(pedido()); toast('Pedido copiado. Abrí Gemini y pegalo.'); }
+    catch { $('#tapa-hecha details').open = true; $('#th-pedido').select(); toast('Copialo a mano: ya quedó marcado.'); }
+  };
+  $('#th-archivo').onchange = (e) => { const a = e.target.files[0]; e.target.value = ''; if (a) encajarTapaHecha(a, c.cual); };
+}
+async function encajarTapaHecha(archivo, cual) {
+  let bmp; try { bmp = await createImageBitmap(archivo); } catch { return toast('No pude abrir esa imagen. Probá con JPG o PNG.'); }
+  const m = medidasHecha(cual), corte = perdida(bmp, m);
+  if (corte > 0.35) toast(cual === 'entera' ? 'Ojo: la imagen no es horizontal. ¿No será solo el frente?' : 'Ojo: la proporción es muy distinta de la tapa. ¿No será la tapa entera?');
+  let modo = corte <= 0.08 ? 'recortar' : 'completar', pos = 0.5;
+  const ppp = Math.round(Math.min(bmp.width / (m.ancho / 25.4), bmp.height / (m.alto / 25.4)));
+  const d = dialogo(`<h2>Así queda tu tapa</h2>
+    <p class="sutil" style="margin:0">La línea roja es por donde corta la imprenta. Los textos tienen que quedar dentro de la línea verde.</p>
+    <div class="vista-encaje"><canvas id="en-lienzo"></canvas></div>
+    <div class="campo"><span>Si no coincide justo la medida</span><div class="segmento" role="group"><button type="button" data-modo="recortar">Recortar un poco</button><button type="button" data-modo="completar">Mostrarla entera</button></div></div>
+    <label class="campo" id="en-mover"><span>Mover la imagen</span><input type="range" min="0" max="100" value="50" id="en-pos"></label>
+    <div class="aviso ${ppp >= 200 ? 'bien' : 'mal'}">${ppp >= 200 ? 'Tiene buena calidad para imprimir.' : 'Sirve para ver y para el libro digital, pero impresa puede salir algo borrosa. Pedile a Gemini la misma tapa en mayor resolución, o marcá «Mejorar la calidad».'}</div>
+    <label class="check"><input type="checkbox" id="en-mejorar">Mejorar la calidad ahora (mejor en computadora: tarda y la página puede trabarse un rato)</label>
+    <label class="check"><input type="checkbox" id="en-tono" checked>Pintar ${cual === 'entera' ? 'las solapas' : 'el lomo y la contratapa'} del mismo color que la tapa</label>`, [['Cancelar'], ['Usar esta tapa', 'prim']]);
+  const pintar = () => {
+    const c = encajar(bmp, m, { modo, pos, ppp: 90 }), v = $('#en-lienzo', d); v.width = c.width; v.height = c.height;
+    const x = v.getContext('2d'); x.drawImage(c, 0, 0);
+    const k = c.width / m.ancho, izq = m.entera ? m.derecha : 0;
+    const marco = (color, dentro) => { x.strokeStyle = color; x.lineWidth = 1.5; x.strokeRect((m.entera ? izq + m.W + m.lomo : 0) * k + dentro * k, (m.sangre + dentro) * k, (m.W - 2 * dentro) * k, (m.H - 2 * dentro) * k); };
+    marco('#ff2d55', 0); marco('#22b866', 6);
+    $$('[data-modo]', d).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === modo)));
+    $('#en-mover', d).hidden = modo !== 'recortar' || corte < 0.005;
+  };
+  $$('[data-modo]', d).forEach((b) => (b.onclick = () => { modo = b.dataset.modo; pintar(); }));
+  $('#en-pos', d).oninput = (e) => { pos = e.target.value / 100; pintar(); };
+  pintar();
+  d.addEventListener('close', async () => {
+    if (d.returnValue !== '1') return;
+    const mejorar = $('#en-mejorar', d).checked, tono = $('#en-tono', d).checked;
+    try {
+      let fuente = bmp;
+      if (mejorar && ppp < 300) {
+        cargando('Mejorando la calidad…');
+        try {
+          const { ampliarImagen } = await import('./ampliar.js');
+          // siempre hay salida: un botón para seguir sin esperar, y un tope de cuatro minutos
+          let seguir, listo = false;
+          const salida = new Promise((ok) => { seguir = () => ok(null); setTimeout(seguir, 240000); });
+          const b = h('<button type="button" class="btn">Seguir sin esperar</button>'); b.onclick = seguir; $('.carga .caja').append(b);
+          const r = await Promise.race([ampliarImagen(archivo, { escala: 2, alProgreso: (p) => { if (!listo) cargando(`Mejorando la calidad… ${Math.round(p * 100)} %`); } }), salida]);
+          listo = true; b.remove();
+          if (r) fuente = await createImageBitmap(r.blob);
+        } catch { toast('No pude mejorar la calidad en este aparato. Sigo con la imagen original.'); }
+      }
+      cargando('Guardando la tapa…');
+      const c = encajar(fuente, m, { modo, pos });
+      const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.93));
+      const ruta = await subirFoto('tapa', new File([blob], 'hecha.jpg', { type: 'image/jpeg' }));
+      if (!ruta) return;
+      aplicarCambiosConfig({ tapa: { estilo: 'libre', imagen: cual === 'entera' ? '' : ruta, imagen_envolvente: cual === 'entera' ? ruta : '', ...(tono ? coloresBorde(c) : {}) } });
+      pintarTapa(); toast('Listo: tu tapa quedó puesta. Se guarda sola.');
+    } catch (e) { toast('No pude poner la tapa: ' + e.message); } finally { cargando(null); }
+  });
 }
 
 /* ── imagen de tapa con IA ── */
@@ -1863,11 +1989,11 @@ function desarmarDiseno() {
   const capas = [
     { tipo: 'texto', cara: 'tapa', rol: 'autor', texto: L.autor || '', x: 10, y: 9, ancho: 80, tam: 10, color, fuente: 'Inter', mayusculas: true, espaciado: 30, alineacion: 'left' },
     { tipo: 'texto', cara: 'tapa', rol: 'titulo', texto: titulo, x: 10, y: 38, ancho: 82, tam: Math.round(Math.min(60, 300 / largo)), color, fuente, negrita: true, alineacion: 'left', interlineado: 0.2 },
-    { tipo: 'forma', cara: 'tapa', forma: 'linea', x: 10, y: 54, ancho: 22, borde: acento, grosor: 1.5 },
+    { tipo: 'forma', cara: 'tapa', rol: 'filete', forma: 'linea', x: 10, y: 54, ancho: 22, borde: acento, grosor: 1.5 },
     { tipo: 'texto', cara: 'tapa', rol: 'subtitulo', texto: t.subtitulo || L.subtitulo || '', x: 10, y: 58, ancho: 75, tam: 15, color, fuente, cursiva: true, alineacion: 'left' },
     { tipo: 'texto', cara: 'tapa', rol: 'editorial', texto: L.editorial || '', x: 10, y: 91, ancho: 80, tam: 7.5, color, fuente: 'Inter', mayusculas: true, espaciado: 30, alineacion: 'left' },
   ].filter((c) => c.tipo !== 'texto' || c.texto);
-  const l = [...capas, ...elementosTapa()];
+  const l = [...capas, ...elementosTapa().filter((e) => !e.rol)];
   guardarElementos(l);
   aplicarCambiosConfig({ tapa: { estilo: 'libre' } });
   S.selEl = 1;
@@ -1982,7 +2108,7 @@ async function prepararTapa(paginas) {
   await cargarTextos(arch);
   const elems = elementosTapa();
   if (t.elementos) await cargarTextos({ [base() + t.elementos]: JSON.stringify(elems, null, 1) });
-  const img = [t.imagen, t.imagen_contratapa, t.foto_autor, ...elems.filter((e) => e.tipo === 'foto').map((e) => e.archivo)].filter(Boolean).map((p) => `#figura("${base()}${p}"`).join('\n');
+  const img = [t.imagen, t.imagen_envolvente, t.imagen_contratapa, t.foto_autor, ...elems.filter((e) => e.tipo === 'foto').map((e) => e.archivo)].filter(Boolean).map((p) => `#figura("${base()}${p}"`).join('\n');
   if (img) await asegurarImagenes(img);
   const lomo = lomoMm(S.cfg, S.presets, paginas);
   return { lomo };
@@ -2049,7 +2175,9 @@ function capaArrastre() {
   const linea = (vertical) => { const d = h(`<i class="guia-iman ${vertical ? 'v' : 'h'}"></i>`); capa.append(d); return d; };
   const gv = linea(true), gh = linea(false);
   const iman = (v, guias) => { for (const gg of guias) if (Math.abs(v - gg) < 1.6) return gg; return null; };
+  const sinCapas = S.cfg.tapa?.estilo !== 'libre' || /hecha-/.test((S.cfg.tapa?.imagen || '') + (S.cfg.tapa?.imagen_envolvente || ''));
   lista.forEach((e, i) => {
+    if (e.rol && sinCapas) return; // las capas del diseño solo se ven en la tapa «Libre»
     if (e.cara?.startsWith('solapa') && !(g.caras[e.cara][1] > 0)) return;
     const c = cajaElemento(e, g);
     const d = h(`<div class="caja-el ${S.selEl === i ? 'sel' : ''}" data-i="${i}" title="Clic: elegir · arrastrar: mover · doble clic: escribir · la bolita: tamaño" style="left:${c.x * k}px;top:${c.y * k}px;width:${c.w * k}px;height:${Math.max(c.h * k, 8)}px"><i class="tirador"></i></div>`);
@@ -2355,7 +2483,7 @@ function pintarProduccion() {
   v.innerHTML = `
   <div class="prod">
     <div class="bloque">
-      <h2>Armar el libro</h2>
+      <h2><span class="solo-simple">Bajar el libro para la imprenta</span><span class="avz">Armar el libro</span></h2>
       <p>Compone el libro completo acá mismo, en tu navegador, y te da el PDF del interior y el de la tapa con el lomo calculado.</p>
       <button class="btn prim" id="b-armar" style="height:40px">Armar PDF y tapa</button>
       <div class="progreso" id="pr" hidden><i></i></div>
@@ -2364,7 +2492,7 @@ function pintarProduccion() {
       <div class="descargas" id="descargas"></div>
     </div>
     <div class="bloque">
-      <h2>Control de imprenta</h2>
+      <h2><span class="solo-simple">Antes de mandarlo a imprimir</span><span class="avz">Control de imprenta</span></h2>
       <p>Revisión final de todo lo que una imprenta te rebotaría.<span class="solo-simple"> Si un aviso nombra algo que no ves (Citas, Armar en GitHub), tocá «Más opciones» arriba.</span></p>
       <ul class="control">${controlImprenta(ult).map(([e, t, d]) => `<li class="${e}"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</li>`).join('')}</ul>
       <div class="acciones" style="margin-top:10px"><button class="btn chico" id="b-ppp">Revisar resolución de imágenes</button><button class="btn chico" id="b-ficha">${I.bajar}Ficha técnica para la imprenta</button></div>
@@ -3144,15 +3272,16 @@ async function completarNotas() {
 function asistenteImportar(archivoInicial = null) {
   const fmts = Object.keys(S.presets.formatos);
   const d = h(`<dialog class="grande"><div class="cuerpo">
-    <h2>Subir o pegar el manuscrito</h2>
-    <p class="sutil" style="margin:-8px 0 0">Pegá un capítulo o el libro entero, del largo que sea: no hay límite. El taller reconoce títulos, partes, notas al pie numeradas, bibliografía y epígrafes, y te muestra cómo lo va a armar antes de crear nada.</p>
+    <h2><span class="solo-simple">Subí tu Word</span><span class="avz">Subir o pegar el manuscrito</span></h2>
+    <label class="sube-word solo-simple">${I.subir}<b>Elegir el archivo de Word</b><small>También sirve un PDF. El taller separa los capítulos, pone las notas al pie y te muestra cómo queda antes de crear nada.</small><input type="file" class="im-archivo-2" accept="${TIPOS_MANUSCRITO}" hidden></label>
+    <p class="sutil avz" style="margin:-8px 0 0">Pegá un capítulo o el libro entero, del largo que sea: no hay límite. El taller reconoce títulos, partes, notas al pie numeradas, bibliografía y epígrafes, y te muestra cómo lo va a armar antes de crear nada.</p>
     <div class="imp-pasos">
       <div class="imp-col">
-        <h3>1 · Antes de pegar, elegí</h3>
+        <h3><span class="solo-simple">Cómo lo querés</span><span class="avz">1 · Antes de pegar, elegí</span></h3>
         <label class="campo"><span>Diseño del interior</span><select class="entrada" id="im-diseno"><option value="">Dejar el actual</option>${DISENOS_INTERIOR.map((x) => `<option value="${x.id}">${x.nombre} — ${esc(x.nota)}</option>`).join('')}</select></label>
         <label class="campo"><span>Medida</span><select class="entrada" id="im-medida"><option value="">Dejar la actual (${esc(S.cfg.formato?.preset || '')})</option>${fmts.map((f) => `<option>${f}</option>`).join('')}</select></label>
         <label class="campo"><span>Dónde va</span><select class="entrada" id="im-destino"><option value="agregar">Agregar al libro como capítulos nuevos</option>${S.actual ? `<option value="reemplazar">Reemplazar el capítulo abierto</option>` : ''}</select></label>
-        <div class="imp-ops">
+        <div class="imp-ops avz">
           <label class="check"><input type="checkbox" id="im-cortar" checked>Cortar en capítulos por los títulos</label>
           <label class="check"><input type="checkbox" id="im-notas" checked>Convertir notas numeradas en notas al pie</label>
           <label class="check"><input type="checkbox" id="im-unir" checked>Unir renglones cortados (texto copiado de PDF)</label>
@@ -3161,9 +3290,9 @@ function asistenteImportar(archivoInicial = null) {
         </div>
       </div>
       <div class="imp-col">
-        <h3>2 · Pegá el texto</h3>
+        <h3><span class="solo-simple">O pegá el texto acá</span><span class="avz">2 · Pegá el texto</span></h3>
         <textarea class="entrada imp-texto" id="im-texto" placeholder="Pegá acá (Ctrl+V)…"></textarea>
-        <div class="imp-pie"><span id="im-cuenta" class="sutil">0 palabras</span><label class="btn chico prim">${I.subir}Subir el manuscrito (Word, PDF o texto)<input type="file" id="im-archivo" accept="${TIPOS_MANUSCRITO}" hidden></label></div>
+        <div class="imp-pie"><span id="im-cuenta" class="sutil">0 palabras</span><label class="btn chico prim avz">${I.subir}Subir el manuscrito (Word, PDF o texto)<input type="file" id="im-archivo" accept="${TIPOS_MANUSCRITO}" hidden></label></div>
       </div>
     </div>
     <div id="im-vista"></div>
@@ -3178,13 +3307,13 @@ function asistenteImportar(archivoInicial = null) {
     ta.value = ''; ta.placeholder = `Leyendo «${f.name}»…`;
     try {
       const { texto, tipo } = await leerManuscrito(f);
-      ta.value = texto; cuenta();
+      ta.value = texto; cuenta(); d.classList.add('con-archivo');
       if (tipo === 'PDF') $('#im-unir', d).checked = true;
-      analizar();
+      analizar(); $('#im-vista', d).scrollIntoView({ block: 'nearest' });
       toast(tipo === 'Word' ? 'Leí el Word con sus títulos, cursivas y notas al pie.' : tipo === 'PDF' ? 'Leí el texto del PDF. Revisá los títulos: el PDF no guarda los estilos.' : 'Archivo leído.');
     } catch (e) { ta.placeholder = 'Pegá acá (Ctrl+V)…'; toast(e.message); }
   };
-  $('#im-archivo', d).onchange = (e) => cargarArchivo(e.target.files[0]);
+  $('#im-archivo', d).onchange = $('.im-archivo-2', d).onchange = (e) => cargarArchivo(e.target.files[0]);
   // también se puede arrastrar el archivo encima del recuadro
   ta.addEventListener('dragover', (e) => e.preventDefault());
   ta.addEventListener('drop', (e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); cargarArchivo(e.dataTransfer.files[0]); } });
@@ -3197,13 +3326,13 @@ function asistenteImportar(archivoInicial = null) {
     const caps = resultado.filter((x) => x.tipo === 'capitulo');
     const notas = caps.reduce((a, c) => a + c.informe.notas, 0);
     const sueltas = caps.flatMap((c) => c.informe.notasSinLlamada.map((n) => `${c.titulo}: nota ${n}`));
-    $('#im-vista', d).innerHTML = `<h3>3 · Así lo voy a armar</h3>
-      <div class="imp-resumen">${caps.length} ${caps.length === 1 ? 'capítulo' : 'capítulos'}${resultado.some((x) => x.tipo === 'parte') ? ` en ${resultado.filter((x) => x.tipo === 'parte').length} partes` : ''} · ${numero(notas)} notas al pie · ${numero(caps.reduce((a, c) => a + c.palabras, 0))} palabras</div>
+    $('#im-vista', d).innerHTML = `<h3>Así lo voy a armar</h3>
+      <div class="imp-resumen">${caps.length} ${caps.length === 1 ? 'capítulo' : 'capítulos'}${resultado.some((x) => x.tipo === 'parte') ? ` en ${resultado.filter((x) => x.tipo === 'parte').length} partes` : ''} · ${numero(notas)} ${notas === 1 ? 'nota' : 'notas'} al pie · ${numero(caps.reduce((a, c) => a + c.palabras, 0))} palabras</div>
       ${sueltas.length ? `<div class="aviso mal">No encontré dónde va la llamada de ${sueltas.length} ${sueltas.length === 1 ? 'nota' : 'notas'} (${esc(sueltas.slice(0, 4).join('; '))}${sueltas.length > 4 ? '…' : ''}). Quedan al final del capítulo para ubicarlas a mano.</div>` : ''}
       <div class="imp-lista">${resultado.map((x, i) => x.tipo === 'parte'
         ? `<div class="imp-parte">Parte · <input class="entrada" data-tit="${i}" value="${esc(x.titulo)}"></div>`
         : `<div class="imp-cap"><input class="entrada" data-tit="${i}" value="${esc(x.titulo)}"><span>${numero(x.palabras)} pal.${x.informe.notas ? ` · ${x.informe.notas} notas` : ''}${x.informe.epigrafe ? ' · epígrafe' : ''}${x.informe.biblio ? ` · bibliografía (${x.informe.biblio})` : ''}</span></div>`).join('')}</div>
-      <p class="sutil" style="margin:6px 0 0">Podés corregir los títulos acá. Si cortó mal un capítulo, destildá «Cortar en capítulos» o marcá los títulos en el texto con # al principio del renglón.</p>`;
+      <p class="sutil solo-simple" style="margin:6px 0 0">Podés corregir los títulos acá mismo.</p><p class="sutil avz" style="margin:6px 0 0">Podés corregir los títulos acá. Si cortó mal un capítulo, destildá «Cortar en capítulos» o marcá los títulos en el texto con # al principio del renglón.</p>`;
     $('#im-crear', d).disabled = false;
     $('#im-crear', d).textContent = reemplazar ? 'Reemplazar el capítulo' : `Crear ${caps.length} ${caps.length === 1 ? 'capítulo' : 'capítulos'}`;
   };
