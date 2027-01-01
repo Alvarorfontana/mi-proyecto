@@ -212,6 +212,16 @@ function repartirNotas(items) {
 // Punto de entrada: devuelve [{tipo:'parte'|'capitulo', titulo, md?, palabras, informe}]
 export function importarTexto(texto, opciones = {}) {
   const op = { ...OPCIONES_IMPORTAR, ...opciones };
+  // notas del Word («[^3]: texto», todas juntas al final): se apartan y cada una vuelve al capítulo que la llama
+  const defs = new Map();
+  texto = texto.replace(/^\[\^([^\]\n]+)\]:[ \t]*(.*(?:\n(?!\s*\n|\[\^).+)*)\n?/gm, (m, id, t) => { defs.set(id, t.trim()); return ''; });
+  const conNotas = (r) => {
+    const ids = [...new Set([...r.md.matchAll(/\[\^([^\]\n]+)\](?!:)/g)].map((m) => m[1]))].filter((id) => defs.has(id) && !r.md.includes(`[^${id}]:`));
+    if (!ids.length) return r;
+    r.md = r.md.trimEnd() + '\n\n' + ids.map((id) => `[^${id}]: ${defs.get(id)}`).join('\n\n') + '\n';
+    r.informe.notas += ids.length;
+    return r;
+  };
   const ps = parrafos(limpiar(op.sinIndice === false ? texto : quitarIndice(texto).texto), op.unir);
   const items = [];
   let actual = null;
@@ -220,7 +230,7 @@ export function importarTexto(texto, opciones = {}) {
   ps.forEach((p, i) => {
     let t = tipoParrafo(p, i, ps);
     // el primer renglón corto y sin punto final es el título del capítulo
-    if (i === 0 && op.cortar && t.tipo !== 'parte' && p.length < 160 && !/[.;,:]$/.test(p)) t = { tipo: 'capitulo', texto: p.replace(/^#+\s*/, '') };
+    if (i === 0 && op.cortar && t.tipo !== 'parte' && p.length < 160 && !/[.;,:]$/.test(p)) t = { tipo: 'capitulo', texto: p.replace(/^#{1,6}\s+/, '') };
     if (op.cortar && t.tipo === 'parte') {
       // «PARTE I» solo, con el nombre de la parte en el párrafo siguiente
       const m = t.texto.match(RE_PARTE);
@@ -256,7 +266,7 @@ export function importarTexto(texto, opciones = {}) {
   return items.map((c) => {
     if (c.tipo === 'parte') return c;
     if (!c.titulo) c.titulo = 'Sin título';
-    const r = armarCapitulo(c, op);
+    const r = conNotas(armarCapitulo(c, op));
     r.palabras = r.md.split(/\s+/).filter(Boolean).length;
     delete r.cuerpo; delete r.notas; delete r.biblio;
     return r;

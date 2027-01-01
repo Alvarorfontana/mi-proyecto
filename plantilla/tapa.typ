@@ -63,18 +63,22 @@
 // cuánto se extiende un fondo de tapa hacia la derecha (sangrado, o el pliegue si hay solapa)
 #let ext-der = if solapa > 0mm { pliegue } else { sangre }
 
+// Tapa ya diseñada afuera (archivos «tapa/hecha-…»): trae sus propios textos, así que solo se usa
+// con el diseño «Libre»; con cualquier otro diseño no se dibuja, para que los títulos no salgan dobles.
+#let _img(k) = { let v = _ti(k, ""); if v.contains("hecha-") and estilo-tapa != "libre" { "" } else { v } }
+#let con-hecha = estilo-tapa == "libre" and (_img("imagen") + _img("imagen_envolvente")).contains("hecha-")
 // ── imagen de tapa (opcional, a sangre) ──
 // imagen envolvente: una sola imagen que cubre contratapa, lomo y tapa (las solapas quedan con el fondo)
-#if _ti("imagen_envolvente", "") != "" and not solo-tapa {
+#if _img("imagen_envolvente") != "" and not solo-tapa {
   let ext-izq = if solapa > 0mm { pliegue } else { sangre }
-  place(top + left, dx: x-contra - ext-izq, dy: 0pt, image(RAIZ + _ti("imagen_envolvente", ""), width: 2 * W + lomo + ext-izq + ext-der, height: alto-total, fit: "cover"))
-} else if _ti("imagen_envolvente", "") != "" {
+  place(top + left, dx: x-contra - ext-izq, dy: 0pt, image(RAIZ + _img("imagen_envolvente"), width: 2 * W + lomo + ext-izq + ext-der, height: alto-total, fit: "cover"))
+} else if _img("imagen_envolvente") != "" {
   // en la miniatura se ve la mitad derecha (la tapa)
-  place(top + left, dx: -W - lomo, dy: oy, image(RAIZ + _ti("imagen_envolvente", ""), width: 2 * W + lomo + ext-der, height: alto-total, fit: "cover"))
+  place(top + left, dx: -W - lomo, dy: oy, image(RAIZ + _img("imagen_envolvente"), width: 2 * W + lomo + ext-der, height: alto-total, fit: "cover"))
 }
 // en estos diseños la foto va dentro de un marco, no a página completa
-#if _ti("imagen", "") != "" and estilo-tapa not in ("ventana", "mitad", "redonda") {
-  place(top + left, dx: x-tapa + ox, dy: oy, image(RAIZ + _ti("imagen", ""), width: W + ext-der, height: alto-total, fit: "cover"))
+#if _img("imagen") != "" and estilo-tapa not in ("ventana", "mitad", "redonda") {
+  place(top + left, dx: x-tapa + ox, dy: oy, image(RAIZ + _img("imagen"), width: W + ext-der, height: alto-total, fit: "cover"))
 }
 #if T.at("imagen_contratapa", default: "") != "" and not solo-tapa {
   place(top + left, dx: 0pt, dy: 0pt, image(RAIZ + T.imagen_contratapa, width: x-lomo, height: alto-total, fit: "cover"))
@@ -293,7 +297,7 @@
 } else if estilo-tapa in ("ventana", "mitad", "redonda") {
   // marco para una foto o ilustración (sin imagen, queda un bloque de color)
   let foto(w, h, radio: 0pt) = box(width: w, height: h, clip: true, radius: radio, fill: acento,
-    if _ti("imagen", "") != "" { image(RAIZ + _ti("imagen", ""), width: 100%, height: 100%, fit: "cover") })
+    if _img("imagen") != "" { image(RAIZ + _img("imagen"), width: 100%, height: 100%, fit: "cover") })
   if estilo-tapa == "ventana" {
     en-tapa(0pt, 16mm, block(width: W, align(center, versal(autor-t, 9pt, peso: "bold"))))
     en-tapa(16mm, 27mm, foto(W - 32mm, H * 0.52))
@@ -401,7 +405,7 @@
   en-tapa(14mm, H - 13mm, versal(ed, 6.5pt, fill: tinta.transparentize(35%), peso: "regular"))
 } else if estilo-tapa == "foto" {
   // imagen a sangre (o un degradé si todavía no hay foto) y texto abajo sobre sombra
-  if _ti("imagen", "") == "" {
+  if _img("imagen") == "" {
     en-tapa(0pt, -sangre, rect(width: W + ext-der, height: H + 2 * sangre, stroke: none,
       fill: gradient.linear(acento, segundo, fondo, angle: 70deg)))
   }
@@ -638,6 +642,8 @@
   let cara = e.at("cara", default: "tapa")
   if cara not in _caras { continue }
   if solo-tapa and cara != "tapa" { continue }
+  // las capas del diseño (título, autor…) solo valen en «Libre»: los demás diseños ya traen sus textos
+  if "rol" in e and (estilo-tapa != "libre" or con-hecha) { continue }
   if cara.starts-with("solapa") and solapa == 0mm { continue }
   let (x0, ac) = _caras.at(cara)
   let pc(k, d) = float(e.at(k, default: d)) / 100
