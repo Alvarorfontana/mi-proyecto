@@ -28,6 +28,7 @@ import { MODELOS, MODELOS_GEMINI, PROVEEDORES, ACCIONES, preguntar, modelosGemin
 import { instalarPasamanos, entrarConClave, iaDelServidor } from './servidor.js';
 import { leerManuscrito, TIPOS_MANUSCRITO } from './leerarchivo.js';
 import { SupabaseAlmacen, configBase, guardarConfigBase, sesionActual, entrarConGoogle, entrarConCorreo, salir as salirBase, supa } from './almacen-supabase.js';
+import { AlmacenLocal, armarCopia, leerCopia } from './almacen-local.js';
 
 /* ═════════ utilidades ═════════ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -80,11 +81,18 @@ if (S.conf.modo === 'clave' && S.conf.clave) instalarPasamanos(() => ({ 'X-Talle
       const ses = await sesionActual();
       if (ses) return entrarSupabase(ses);
     } catch {}
-    return pantallaIngreso();
+    return entrarDirecto();
   }
   // 2) contraseña del taller o clave de GitHub
-  if (S.conf.token) { await iaConGitHub(); conectar().catch((e) => pantallaIngreso(e.message)); } else pantallaIngreso();
+  if (S.conf.token) { await iaConGitHub(); conectar().catch((e) => pantallaIngreso(e.message)); } else entrarDirecto();
 })();
+
+// 3) sin cuenta ni clave (lo habitual): se entra derecho y los libros quedan en este navegador
+async function entrarDirecto() {
+  Object.assign(S.conf, { modo: 'local', token: '', clave: '' });
+  for (const k of ['gemini', 'groq']) if (S.conf[k] === 'servidor') S.conf[k] = ''; // la IA del taller pide cuenta
+  try { await conectar(); } catch (e) { pantallaIngreso(e.message); }
+}
 
 // Con clave de GitHub propia: la IA gratuita (Gemini) del taller también, sin claves en el navegador.
 async function iaConGitHub() {
@@ -131,7 +139,8 @@ function pantallaIngreso(error) {
       <div class="cmyk" style="width:120px"><i></i><i></i><i></i><i></i></div>
     </section>
     <section class="form-lado">
-      <div><h2>Entrar al taller</h2><p style="margin-top:6px">Se hace una sola vez en cada navegador: después entra solo.</p></div>
+      <div><h2>Entrar con cuenta o clave</h2><p style="margin-top:6px">No es obligatorio: también podés usar el taller sin clave.</p></div>
+      <button class="btn" id="b-directo" style="height:42px;justify-content:center">Entrar sin clave</button>
       ${error ? `<div class="aviso mal">${esc(error)}</div>` : ''}
       ${configBase() ? `
       <button class="btn prim" id="b-google" style="height:44px;justify-content:center;gap:10px"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.3-.4-3.5z"/></svg>Entrar con Google</button>
@@ -170,6 +179,7 @@ function pantallaIngreso(error) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) return toast('Escribí un correo válido.');
     try { await entrarConCorreo(c); toast('Listo: revisá tu correo y tocá el enlace para entrar.'); } catch (e) { toast(e.message); }
   };
+  $('#b-directo').onclick = () => { Object.assign(S.conf, { modo: 'local', token: '', clave: '' }); escribir('taller.conf', S.conf); location.reload(); };
   $('#b-base').onclick = () => {
     const u = $('#i-base-url').value.trim(), k = $('#i-base-clave').value.trim();
     if (!/^https:\/\/.+/.test(u) || k.length < 20) return toast('Pegá la Project URL y la clave pública.');
@@ -207,20 +217,21 @@ function cargando(msg) {
   $('.msg', c).textContent = msg;
 }
 
+const TITULO_INICIAL = 'Mi primer libro';
 async function conectar() {
-  cargando('Conectando con GitHub…');
+  cargando('Abriendo el taller…');
   try {
-    S.gh = S.conf.modo === 'supabase' ? new SupabaseAlmacen(S.sesion) : new GitHub(S.conf);
+    S.gh = S.conf.modo === 'local' ? new AlmacenLocal() : S.conf.modo === 'supabase' ? new SupabaseAlmacen(S.sesion) : new GitHub(S.conf);
     S.usuario = await S.gh.usuario();
     const info = await S.gh.infoRepo();
     S.gh.rama = S.conf.rama = info.default_branch || 'main';
-    cargando('Leyendo el repositorio…');
+    cargando('Buscando tus libros…');
     S.arbol = await S.gh.arbol();
     S.libros = S.arbol.map((e) => e.path.match(/^libros\/([^/]+)\/libro\.toml$/)?.[1]).filter(Boolean);
     if (!S.libros.length && S.gh.esSupabase) {
       // usuario nuevo: se le crea un primer libro vacío
       cargando('Preparando tu primer libro…');
-      const { archivos } = archivosLibroNuevo({ titulo: 'Mi primer libro', autor: S.usuario?.name || '', formato: '15x21' });
+      const { archivos } = archivosLibroNuevo({ titulo: TITULO_INICIAL, autor: S.usuario?.name || '', formato: '14x21' });
       await S.gh.commitVarios(archivos, 'Primer libro');
       S.arbol = await S.gh.arbol();
       S.libros = S.arbol.map((e) => e.path.match(/^libros\/([^/]+)\/libro\.toml$/)?.[1]).filter(Boolean);
@@ -243,7 +254,57 @@ async function conectar() {
     armarApp();
     const pref = leer('taller.libro', null);
     await abrirLibro(S.libros.includes(pref) ? pref : S.libros[0]);
+    if (libroVacio()) bienvenida();
   } finally { cargando(null); }
+}
+
+const textoVacio = (a) => /^# Capítulo 1\s+Escribí, pegá o importá acá el texto del libro\.\s*$/.test(S.textos.get(a) || '');
+const libroVacio = () => { const c = (S.cfg?.contenido || []).filter((x) => x.archivo); return c.length === 1 && textoVacio(c[0].archivo); };
+// Primera vez: tres maneras de empezar, con palabras comunes.
+function bienvenida() {
+  const local = S.gh?.esLocal;
+  const d = h(`<dialog class="bienvenida"><div class="cuerpo"><h2>Hagamos tu libro</h2>
+    <p>¿Cómo querés empezar?</p>
+    <div class="caminos">
+      <button type="button" data-como="word">${I.subir}<b>Subir mi Word</b><span>También PDF o texto. Se arma solo.</span></button>
+      <button type="button" data-como="pegar">${I.mas}<b>Pegar el texto</b><span>Lo copiás de donde lo tengas.</span></button>
+      <button type="button" data-como="escribir">${I.libro || I.mas}<b>Escribir desde cero</b><span>Empezás con una hoja en blanco.</span></button>
+    </div>
+    ${local ? '<p class="sutil">No hace falta clave. El libro se guarda solo en este navegador y nadie más lo ve. Si cambiás de aparato, bajá una copia desde «Mis libros».</p>' : ''}
+    ${local ? '<div class="otras"><label class="btn chico fant">Abrir una copia<input type="file" accept=".libro,application/json" hidden></label><button type="button" class="btn chico fant" data-como="cuenta">Tengo cuenta o clave</button></div>' : ''}
+  </div></dialog>`);
+  document.body.append(d); d.addEventListener('close', () => d.remove()); d.showModal();
+  $$('[data-como]', d).forEach((b) => (b.onclick = () => {
+    d.close(); const c = b.dataset.como;
+    if (c === 'cuenta') return pantallaIngreso();
+    if (c === 'word') return asistenteImportar();
+    if (c === 'pegar') { asistenteImportar(); $('#im-texto')?.focus(); return; }
+    verPanel('editor');
+    const a = S.actual; S.editor.dispatch({ changes: { from: 0, to: S.editor.state.doc.length, insert: '# Capítulo 1\n\n' }, selection: { anchor: '# Capítulo 1\n\n'.length } }); S.editor.focus();
+  }));
+  const arch = $('.otras input', d); if (arch) arch.onchange = () => { d.close(); abrirCopia(arch.files[0]); };
+}
+async function bajarCopia(slug) {
+  try {
+    if (slug === S.slug && hayCambios()) await guardarTodo({ auto: true });
+    toast('Preparando la copia…');
+    const u = URL.createObjectURL(await armarCopia(S.gh, slug));
+    const a = h(`<a href="${u}" download="${slug}.libro"></a>`); document.body.append(a); a.click(); a.remove();
+    toast('Copia bajada. Guardala en un lugar seguro.');
+  } catch (e) { toast('No pude armar la copia: ' + e.message); }
+}
+async function abrirCopia(archivo) {
+  if (!archivo) return;
+  cargando('Abriendo la copia…');
+  try {
+    if (hayCambios()) await guardarTodo({ auto: true });
+    const c = await leerCopia(archivo); let slug = c.slug; while (S.libros.includes(slug)) slug += '-copia';
+    await S.gh.commitVarios(Object.fromEntries(Object.entries(c.archivos).map(([p, b]) => [`libros/${slug}/${p}`, b])), 'Copia abierta');
+    S.arbol = await S.gh.arbol();
+    S.libros = S.arbol.map((e) => e.path.match(/^libros\/([^/]+)\/libro\.toml$/)?.[1]).filter(Boolean);
+    S.originales.clear(); S.textos.clear();
+    await abrirLibro(slug); pintarSelectorLibros(); toast('Copia abierta.');
+  } catch (e) { toast(e.message); } finally { cargando(null); }
 }
 
 function registrarFuentes(cat) {
@@ -259,7 +320,6 @@ function armarApp() {
     <header class="barra">
       <div class="fila">
         <div class="logo">${I.registro}Taller</div>
-        <a class="btn chico" href="/simple.html" title="Pasar un texto a libro en tres pasos">Modo simple</a>
         <button class="btn chico btn-libros" id="b-libros" title="Ver todos tus libros, abrir uno o empezar uno nuevo">${I.libro || ''}Mis libros</button>
         <select class="selector-libro avz" id="sel-libro" aria-label="Libro"></select>
         <button class="btn chico prim btn-nuevo-libro avz" id="b-nuevo-libro" title="Empezar un libro nuevo">${I.mas}Nuevo libro</button>
@@ -457,15 +517,19 @@ function pintarSelectorLibros() {
 async function misLibros() {
   const d = dialogo(`<h2>Mis libros</h2>
     <p class="sutil" style="margin-top:4px">Cada libro se guarda solo, en su propia carpeta. Elegí uno para seguir trabajando donde lo dejaste, o empezá uno nuevo.</p>
-    <div class="lista-libros" id="ml-lista"><p class="sutil">Cargando…</p></div>`, [['Cerrar'], ['＋ Nuevo libro', 'prim']]);
+    <div class="lista-libros" id="ml-lista"><p class="sutil">Cargando…</p></div>
+    <label class="btn chico" style="margin-top:10px;justify-self:start">${I.subir}Abrir una copia<input type="file" id="ml-copia" accept=".libro,application/json" hidden></label>`, [['Cerrar'], ['＋ Nuevo libro', 'prim']]);
   d.addEventListener('close', () => { if (d.returnValue === '1') nuevoLibro(); });
+  $('#ml-copia', d).onchange = (e) => { const a = e.target.files[0]; d.close(); abrirCopia(a); };
   const datos = await Promise.all(S.libros.map(async (l) => {
     try { const c = tomlParse(await S.gh.texto(`libros/${l}/libro.toml`)); return { l, t: c.libro?.titulo || l, a: c.libro?.autor || '', n: (c.contenido || []).filter((x) => x.archivo).length }; }
     catch { return { l, t: l, a: '', n: 0 }; }
   }));
   $('#ml-lista', d).innerHTML = datos.map((x) => `<div class="libro-item"><button type="button" class="tarjeta-libro ${x.l === S.slug ? 'actual' : ''}" data-l="${esc(x.l)}">
       <b>${esc(x.t)}</b><span>${esc(x.a)}${x.a ? ' · ' : ''}${x.n} ${x.n === 1 ? 'capítulo' : 'capítulos'}</span>${x.l === S.slug ? '<em>abierto ahora</em>' : '<em>Abrir →</em>'}</button>
+      <button type="button" class="btn chico fant" data-copia="${esc(x.l)}">Bajar copia</button>
       ${datos.length > 1 ? `<button type="button" class="btn chico fant borrar-libro" data-borrar="${esc(x.l)}" data-t="${esc(x.t)}">Eliminar</button>` : ''}</div>`).join('');
+  $$('[data-copia]', d).forEach((b) => (b.onclick = () => bajarCopia(b.dataset.copia)));
   $$('[data-borrar]', d).forEach((b) => (b.onclick = () => { d.close(); eliminarLibro(b.dataset.borrar, b.dataset.t); }));
   $$('[data-l]', d).forEach((b) => (b.onclick = () => { d.close(); if (b.dataset.l !== S.slug) abrirLibro(b.dataset.l); }));
 }
@@ -530,7 +594,7 @@ edicion    = "Primera edición"
 numero_edicion       = "1a ed."
 numero_edicion_texto = "Primera edición"
 fecha_edicion        = ""
-ficha                = true
+ficha                = false
 
 ${seccion('formato', '[formato]').replace(/^preset\s*=.*$/m, '').replace('[formato]', `[formato]\npreset = "${v('#nl-formato')}"`)}
 
@@ -553,6 +617,7 @@ cornisa_par       = "autor"
 cornisa_impar     = "capitulo"
 folio             = "abajo-afuera"
 apertura          = "clasica"
+indice_analitico  = false
 colofon           = true`)}
 
 [preliminares]
@@ -583,8 +648,8 @@ archivo = "texto/01-capitulo-1.md"
     const archivos = {
       [base + 'libro.toml']: toml,
       [base + 'texto/01-capitulo-1.md']: '# Capítulo 1\n\nEscribí, pegá o importá acá el texto del libro.\n',
-      [base + 'tapa/contratapa.md']: 'Texto de la contratapa.\n',
-      [base + 'tapa/solapa-delantera.md']: 'Sobre el autor o la autora.\n',
+      [base + 'tapa/contratapa.md']: '\n',
+      [base + 'tapa/solapa-delantera.md']: '\n',
       [base + 'tapa/solapa-trasera.md']: '\n',
     };
   return { slug, archivos };
@@ -594,7 +659,7 @@ async function nuevoLibro() {
   if (hayCambios() && !confirm('Hay cambios sin guardar en este libro. ¿Seguir igual?')) return;
   const formatos = Object.entries(S.presets?.formatos || { '15x21': { ancho: '150mm', alto: '210mm' } });
   const d = dialogo(`<h2>Nuevo libro</h2>
-    <p class="sutil" style="margin-top:4px">Se crea su carpeta en el repositorio con un primer capítulo. Después escribís, pegás o importás el texto.</p>
+    <p class="sutil" style="margin-top:4px">Se crea con un primer capítulo. Después escribís, pegás o subís tu Word.</p>
     <label class="campo"><span>Título</span><input class="entrada" id="nl-titulo" placeholder="Ej.: La patria grande"></label>
     <label class="campo"><span>Subtítulo (opcional)</span><input class="entrada" id="nl-sub"></label>
     <label class="campo"><span>Autor o autora</span><input class="entrada" id="nl-autor" value="${esc(S.cfg?.libro?.autor || '')}"></label>
@@ -2089,7 +2154,7 @@ function subirFoto(carpeta = 'tapa', archivoDado = null) {
         if (Math.min(bmp.width, bmp.height) < 1200) toast('Ojo: la foto es chica para imprimir; puede verse pixelada.');
         const nombre = f.name.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'foto';
         const rel = `${carpeta}/${nombre}-${Date.now().toString(36).slice(-4)}.${ext}`;
-        toast('Subiendo la foto a GitHub…');
+        toast('Guardando la foto…');
         await S.gh.guardar(rutaLibro(rel), bytes, `Taller: imagen ${rel}`);
         S.arbol.push({ path: rutaLibro(rel) });
         await cargarBinarios({ [base() + rel]: bytes });
@@ -2405,7 +2470,7 @@ function controlImprenta(ult) {
   if (sinLlamada) out.push(['mal', `${sinLlamada} notas sin llamada en el texto`, 'Salen en el PDF sin número que las llame.']);
   if (largos) out.push(['aviso', `${largos} párrafos de más de media página`, 'Texto → Revisión → Largo de párrafos.']);
   out.push(['ok', 'Fuentes incrustadas', 'el PDF lleva las letras adentro']);
-  out.push(['aviso', 'Color', 'El PDF del navegador sale en RGB. Para imprenta usá los CMYK que arma GitHub («Armar en GitHub» o «Publicar versión»).']);
+  out.push(['aviso', 'Color', S.gh?.esSupabase ? 'El PDF sale con colores de pantalla (RGB). Preguntá en la imprenta si lo convierten a los de impresión (CMYK).' : 'El PDF del navegador sale en RGB. Para imprenta usá los CMYK que arma GitHub («Armar en GitHub» o «Publicar versión»).']);
   return out;
 }
 // Resolución real de cada imagen según el tamaño al que se imprime (300 ppp ideal, 200 mínimo).
@@ -2497,7 +2562,7 @@ function pintarProduccion() {
     </div>
     <div class="bloque">
       <h2><span class="solo-simple">Antes de mandarlo a imprimir</span><span class="avz">Control de imprenta</span></h2>
-      <p>Revisión final de todo lo que una imprenta te rebotaría.<span class="solo-simple"> Si un aviso nombra algo que no ves (Citas, Armar en GitHub), tocá «Más opciones» arriba.</span></p>
+      <p>Revisión final de todo lo que una imprenta te rebotaría.<span class="solo-simple"> Si un aviso nombra algo que no ves, tocá «Más opciones» arriba.</span></p>
       <ul class="control">${controlImprenta(ult).map(([e, t, d]) => `<li class="${e}"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</li>`).join('')}</ul>
       <div class="acciones" style="margin-top:10px"><button class="btn chico" id="b-ppp">Revisar resolución de imágenes</button><button class="btn chico" id="b-ficha">${I.bajar}Ficha técnica para la imprenta</button></div>
       <div id="ppp"></div>
@@ -3279,6 +3344,7 @@ function asistenteImportar(archivoInicial = null) {
     <h2><span class="solo-simple">Subí tu Word</span><span class="avz">Subir o pegar el manuscrito</span></h2>
     <label class="sube-word solo-simple">${I.subir}<b>Elegir el archivo de Word</b><small>También sirve un PDF. El taller separa los capítulos, pone las notas al pie y te muestra cómo queda antes de crear nada.</small><input type="file" class="im-archivo-2" accept="${TIPOS_MANUSCRITO}" hidden></label>
     <p class="sutil avz" style="margin:-8px 0 0">Pegá un capítulo o el libro entero, del largo que sea: no hay límite. El taller reconoce títulos, partes, notas al pie numeradas, bibliografía y epígrafes, y te muestra cómo lo va a armar antes de crear nada.</p>
+    ${S.cfg.libro?.titulo === TITULO_INICIAL ? '<div class="grilla"><label class="campo"><span>Título del libro</span><input class="entrada" id="im-titulo" autocomplete="off"></label><label class="campo"><span>Autor o autora</span><input class="entrada" id="im-autor" autocomplete="off"></label></div>' : ''}
     <div class="imp-pasos">
       <div class="imp-col">
         <h3><span class="solo-simple">Cómo lo querés</span><span class="avz">1 · Antes de pegar, elegí</span></h3>
@@ -3310,11 +3376,11 @@ function asistenteImportar(archivoInicial = null) {
     if (!f) return;
     ta.value = ''; ta.placeholder = `Leyendo «${f.name}»…`;
     try {
-      const { texto, tipo } = await leerManuscrito(f);
+      const { texto, tipo, imagenes } = await leerManuscrito(f);
       ta.value = texto; cuenta(); d.classList.add('con-archivo');
       if (tipo === 'PDF') $('#im-unir', d).checked = true;
       analizar(); $('#im-vista', d).scrollIntoView({ block: 'nearest' });
-      toast(tipo === 'Word' ? 'Leí el Word con sus títulos, cursivas y notas al pie.' : tipo === 'PDF' ? 'Leí el texto del PDF. Revisá los títulos: el PDF no guarda los estilos.' : 'Archivo leído.');
+      toast(tipo === 'Word' ? (imagenes ? `Leí el Word. Trae ${imagenes} ${imagenes === 1 ? 'foto, que no pasa sola: agregala' : 'fotos, que no pasan solas: agregalas'} con el botón «Foto».` : 'Leí el Word con sus títulos, cursivas y notas al pie.') : tipo === 'PDF' ? 'Leí el texto del PDF. Revisá los títulos: el PDF no guarda los estilos.' : 'Archivo leído.');
     } catch (e) { ta.placeholder = 'Pegá acá (Ctrl+V)…'; toast(e.message); }
   };
   $('#im-archivo', d).onchange = $('.im-archivo-2', d).onchange = (e) => cargarArchivo(e.target.files[0]);
@@ -3349,6 +3415,8 @@ function asistenteImportar(archivoInicial = null) {
     const cambios = {};
     if (diseno) Object.assign(cambios, { tipografia: { fuente: diseno.fuente, fuente_titulos: diseno.fuente_titulos, fuente_apoyo: diseno.fuente_apoyo, cuerpo: diseno.cuerpo, interlineado: diseno.interlineado }, estilo: { apertura: diseno.apertura, color_acento: diseno.color_acento, secciones_color: diseno.secciones_color } });
     if (medida) cambios.formato = { preset: medida };
+    const ti = $('#im-titulo', d)?.value.trim(), au = $('#im-autor', d)?.value.trim();
+    if (ti || au) cambios.libro = { ...(ti ? { titulo: ti } : {}), ...(au ? { autor: au } : {}) };
     if (Object.keys(cambios).length) aplicarCambiosConfig(cambios);
     const caps = resultado.filter((x) => x.tipo === 'capitulo');
     if ($('#im-destino', d).value === 'reemplazar') {
@@ -3357,8 +3425,7 @@ function asistenteImportar(archivoInicial = null) {
       d.close(); toast('Capítulo reemplazado. Podés deshacer con Ctrl+Z.'); return;
     }
     // libro recién creado: se saca el capítulo de ejemplo vacío
-    const vacio = (a) => /^# Capítulo 1\s+Escribí, pegá o importá acá el texto del libro\.\s*$/.test(S.textos.get(a) || '');
-    const l = [...(S.cfg.contenido || [])].filter((c) => !(c.archivo && vacio(c.archivo)));
+    const l = [...(S.cfg.contenido || [])].filter((c) => !(c.archivo && textoVacio(c.archivo)));
     let n = l.filter((c) => c.archivo).length;
     const usados = new Set(l.map((c) => c.archivo));
     let primero = null;
@@ -3568,6 +3635,16 @@ function pedirTexto(titulo, etiqueta, valor) {
   });
 }
 function dialogoAjustes() {
+  if (S.gh?.esLocal) {
+    const d = dialogo(`<h2>Ajustes</h2>
+      <p>Tus libros están guardados en este navegador. Nadie más los ve.</p>
+      <div class="acciones" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="aj-copia">${I.bajar}Bajar una copia de este libro</button><button type="button" class="btn fant" id="aj-cuenta">Entrar con cuenta o clave</button></div>
+      <label class="campo" style="margin-top:12px"><span>Clave gratuita de Gemini (opcional, para el asistente)</span><input class="entrada" id="a-gemini" type="password" value="${esc(S.conf.gemini || '')}"><small>Se crea gratis en aistudio.google.com/apikey. Queda solo en este navegador.</small></label>`, [['Cerrar'], ['Guardar', 'prim']]);
+    $('#aj-copia', d).onclick = () => bajarCopia(S.slug);
+    $('#aj-cuenta', d).onclick = async () => { if (hayCambios()) await guardarTodo({ auto: true }); d.close(); pantallaIngreso(); };
+    d.addEventListener('close', () => { if (d.returnValue !== '1') return; S.conf.gemini = $('#a-gemini', d).value.trim(); if (S.conf.gemini) S.conf.proveedor = 'gemini'; escribir('taller.conf', S.conf); toast('Ajustes guardados.'); if (S.vista === 'asistente') pintarAsistente(); });
+    return;
+  }
   const d = dialogo(`<h2>Ajustes</h2>
     <div class="grilla"><label class="campo"><span>Cuenta de GitHub</span><input class="entrada" id="a-owner" value="${esc(S.conf.owner)}"></label>
     <label class="campo"><span>Repositorio</span><input class="entrada" id="a-repo" value="${esc(S.conf.repo)}"></label></div>

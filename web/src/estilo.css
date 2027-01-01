@@ -590,3 +590,17 @@ body.simple .con-archivo .imp-col:last-child { display: none; }
 .pasos-hecha .acciones, .vista-encaje ~ .campo { gap: 8px; }
 .pasos-hecha .acciones { display: flex; flex-wrap: wrap; }
 .vista-encaje ~ .campo input[type=range] { width: 100%; }
+
+/* bienvenida */
+.bienvenida { width: min(760px, 94vw); }
+.bienvenida .cuerpo > p { margin: 0; }
+.caminos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.caminos button { display: grid; justify-items: start; align-content: start; gap: 6px; text-align: left; padding: 18px 16px; border: 1px solid var(--filete); border-radius: var(--radio); background: var(--blanco); cursor: pointer; }
+.caminos button:hover { border-color: var(--cian); }
+.caminos button:first-child { background: var(--cian-velo); border-color: var(--cian); }
+.caminos svg { width: 24px; height: 24px; color: var(--cian-hondo); }
+.caminos b { font: 700 16px var(--marca); }
+.caminos span { font-size: 12.5px; color: var(--tinta-suave); }
+.bienvenida .otras { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 700px) { .caminos { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { dialog .cuerpo { align-content: start; } }

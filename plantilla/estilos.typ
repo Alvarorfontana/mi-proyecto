@@ -307,7 +307,11 @@
     v(0.6em)
   }
   if LIB.at("creditos_extra", default: "") != "" { LIB.creditos_extra; parbreak() }
-  [#_cr("numero_edicion_texto", d: LIB.at("edicion", default: "Primera edición")): #_cr("fecha_edicion", d: str(LIB.at("anio", default: "")))]
+  {
+    let fecha = _cr("fecha_edicion", d: "")
+    if fecha == "" { fecha = str(LIB.at("anio", default: "")) }
+    [#_cr("numero_edicion_texto", d: LIB.at("edicion", default: "Primera edición"))#if fecha != "" [: #fecha]]
+  }
   parbreak()
   [© #LIB.at("anio", default: "") #LIB.autor]
   if LIB.at("editorial", default: "") != "" [ \ © #LIB.at("anio", default: "") #LIB.editorial#if _cr("direccion") != "" [ \ #_cr("direccion")]#if _cr("web") != "" [ \ #_cr("web")]]
