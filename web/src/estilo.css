@@ -542,3 +542,25 @@ dialog h3 { font: 600 13px var(--marca); margin: 0 0 8px; color: var(--tinta); }
   #v-estilos .lado-der, #v-tapa .lado-der { height: 65vh; }
   .caja-3d { width: 100%; height: 65vh; }
 }
+
+/* vista simple: lo avanzado (avz) no se muestra; el diseño elegido se ve siempre */
+body.simple .avz:not(.est-tapa[aria-checked=true]) { display: none !important; }
+body.simple .est-tapa[aria-checked=true] .avz { display: none !important; }
+body:not(.simple) .solo-simple { display: none; }
+body.simple .herr .sep { display: none; }
+#b-vista { white-space: nowrap; }
+
+/* pantallas chicas: botones para pasar de capítulos a texto y a páginas */
+.paneles { display: none; }
+@media (max-width: 760px) {
+  #v-texto.activa { grid-template-rows: auto minmax(0, 1fr); }
+  #v-texto .paneles { display: flex; margin: 8px 10px; }
+  .paneles button { flex: 1; height: 40px; }
+  #v-texto.ver-indice .indice { display: flex; flex-direction: column; min-height: 0; }
+  #v-texto.ver-indice .editor { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1180px) {
+  #v-texto.activa { grid-template-rows: auto minmax(0, 1fr); }
+  #v-texto .paneles { display: inline-flex; grid-column: 1 / -1; margin: 8px 12px; justify-self: start; }
+  .paneles [data-panel=indice] { display: none; }
+}

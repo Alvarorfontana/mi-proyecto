@@ -256,17 +256,18 @@ function armarApp() {
       <div class="fila">
         <div class="logo">${I.registro}Taller</div>
         <button class="btn chico btn-libros" id="b-libros" title="Ver todos tus libros, abrir uno o empezar uno nuevo">${I.libro || ''}Mis libros</button>
-        <select class="selector-libro" id="sel-libro" aria-label="Libro"></select>
-        <button class="btn chico prim btn-nuevo-libro" id="b-nuevo-libro" title="Empezar un libro nuevo">${I.mas}Nuevo libro</button>
+        <select class="selector-libro avz" id="sel-libro" aria-label="Libro"></select>
+        <button class="btn chico prim btn-nuevo-libro avz" id="b-nuevo-libro" title="Empezar un libro nuevo">${I.mas}Nuevo libro</button>
         <nav class="pestanas" role="tablist">
           <button role="tab" data-v="texto" aria-selected="true">Texto</button>
           <button role="tab" data-v="estilos" aria-selected="false">Estilos</button>
           <button role="tab" data-v="tapa" aria-selected="false">Tapa</button>
-          <button role="tab" data-v="libro" aria-selected="false">Libro</button>
+          <button role="tab" class="avz" data-v="libro" aria-selected="false">Libro</button>
           <button role="tab" data-v="produccion" aria-selected="false">Producción</button>
         </nav>
         <div class="der">
           <span class="estado" id="estado"><span class="punto"></span><span>Guardado</span></span>
+          <button class="btn fant chico" id="b-vista"></button>
           <button class="btn prim chico" id="b-guardar" title="Guardar ahora (Ctrl+S). También se guarda solo.">${I.subir}Guardar</button>
           <button class="btn fant chico" id="b-ajustes" title="Ajustes" aria-label="Ajustes">${I.ajustes}</button>
           <div class="avatar" title="${esc(S.usuario.login)}" style="background-image:url('${esc(S.usuario.avatar_url)}')"></div>
@@ -276,14 +277,19 @@ function armarApp() {
     </header>
     <main>
       <section class="vista activa" id="v-texto">
+        <div class="paneles segmento" role="group" aria-label="Qué se ve">
+          <button data-panel="indice" aria-pressed="false">Capítulos</button>
+          <button data-panel="editor" aria-pressed="true">Escribir</button>
+          <button data-panel="paginas" aria-pressed="false">Ver páginas</button>
+        </div>
         <aside class="indice">
           <div class="cab"><h2>Índice</h2><span id="cuenta"></span></div>
           <div class="lista" id="lista"></div>
           <div class="pie">
             <button class="btn chico" id="b-nuevo">${I.mas}Capítulo</button>
-            <button class="btn chico" id="b-parte">${I.mas}Parte</button>
+            <button class="btn chico avz" id="b-parte">${I.mas}Parte</button>
             <button class="btn chico prim" id="b-importar" title="Subí el manuscrito (Word, PDF o texto) o pegalo, y el taller lo arma solo">${I.subir}Subir manuscrito</button>
-            <button class="btn chico fant" id="b-otros">Otros textos</button>
+            <button class="btn chico fant avz" id="b-otros">Otros textos</button>
           </div>
           <div class="resumen" id="resumen"></div>
         </aside>
@@ -294,19 +300,19 @@ function armarApp() {
             <button data-ins="negrita" title="Negrita (Ctrl+B)"><b>Negrita</b></button>
             <span class="sep"></span>
             <button data-ins="seccion">Sección</button>
-            <button data-ins="subseccion">Subsección</button>
+            <button class="avz" data-ins="subseccion">Subsección</button>
             <button data-ins="nota">Nota al pie</button>
             <span class="sep"></span>
             <button data-ins="cita">Cita</button>
-            <button data-ins="epigrafe">Epígrafe</button>
-            <button data-ins="recuadro">Recuadro</button>
-            <button data-ins="leyenda">Leyenda</button>
+            <button class="avz" data-ins="epigrafe">Epígrafe</button>
+            <button class="avz" data-ins="recuadro">Recuadro</button>
+            <button class="avz" data-ins="leyenda">Leyenda</button>
             <span class="sep"></span>
             <button data-ins="foto">Foto</button>
-            <button data-ins="mapa">Mapa</button>
-            <button data-ins="tabla">Tabla</button>
+            <button class="avz" data-ins="mapa">Mapa</button>
+            <button class="avz" data-ins="tabla">Tabla</button>
             <span class="sep"></span>
-            <button data-ins="buscar" title="Buscar y reemplazar (Ctrl+F)">Buscar</button>
+            <button class="avz" data-ins="buscar" title="Buscar y reemplazar (Ctrl+F)">Buscar</button>
             <span class="sep"></span>
             <button id="b-dictar" class="dictar" title="Dictar con la voz: escribe donde está el cursor">${I.micro}Dictar</button>
           </div>
@@ -316,18 +322,18 @@ function armarApp() {
           <div class="cab">
             <div class="segmento" role="group">
               <button data-lado="paginas" aria-pressed="true">Páginas</button>
-              <button data-lado="indice" aria-pressed="false">Índice</button>
+              <button class="avz" data-lado="indice" aria-pressed="false">Índice</button>
               <button data-lado="revision" aria-pressed="false">Revisión</button>
-              <button data-lado="citas" aria-pressed="false">Citas</button>
+              <button class="avz" data-lado="citas" aria-pressed="false">Citas</button>
               <button data-lado="asistente" aria-pressed="false">Asistente</button>
             </div>
             <span class="info" id="p-info"></span>
             <div class="der" id="p-der">
               <button class="btn chico" id="b-pdf-cap" title="Descargar o imprimir este capítulo en PDF">${I.bajar}PDF</button>
-              <label class="check" style="font-size:12.5px"><input type="checkbox" id="c-auto" checked>Al escribir</label>
-              <button class="btn chico" id="b-lupa" title="Lupa: pasá el mouse sobre la página para ver de cerca" aria-pressed="false">${I.buscar}Lupa</button>
+              <label class="check avz" style="font-size:12.5px"><input type="checkbox" id="c-auto" checked>Al escribir</label>
+              <button class="btn chico avz" id="b-lupa" title="Lupa: pasá el mouse sobre la página para ver de cerca" aria-pressed="false">${I.buscar}Lupa</button>
               <button class="btn chico zoom-btn" data-zoom="-20" title="Achicar" aria-label="Achicar">−</button>
-              <input type="range" id="zoom" min="40" max="300" value="${leer('taller.zoom', 100)}" aria-label="Tamaño de las páginas">
+              <input type="range" class="avz" id="zoom" min="40" max="300" value="${leer('taller.zoom', 100)}" aria-label="Tamaño de las páginas">
               <button class="btn chico zoom-btn" data-zoom="20" title="Agrandar" aria-label="Agrandar">+</button>
               <span class="sutil" id="zoom-num" style="font-size:12px;min-width:36px">${leer('taller.zoom', 100)}%</span>
             </div>
@@ -352,6 +358,10 @@ function armarApp() {
   $('#sel-libro').onchange = (e) => { if (e.target.value === '__nuevo') { e.target.value = S.slug; nuevoLibro(); } else abrirLibro(e.target.value); };
   $$('.pestanas button').forEach((b) => (b.onclick = () => verPestana(b.dataset.v)));
   $('#b-guardar').onclick = guardarTodo;
+  $$('[data-panel]').forEach((b) => (b.onclick = () => verPanel(b.dataset.panel)));
+  $('#lista').addEventListener('click', (e) => { if (!e.target.closest('.acc') && $('#v-texto').classList.contains('ver-indice')) setTimeout(() => verPanel('editor'), 0); });
+  $('#b-vista').onclick = () => ponerVista(!esVistaSimple());
+  ponerVista(esVistaSimple());
   $('#b-ajustes').onclick = dialogoAjustes;
   $('#b-nuevo').onclick = nuevoCapitulo;
   $('#b-importar').onclick = () => asistenteImportar();
@@ -370,6 +380,40 @@ function armarApp() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); guardarTodo(); }
   });
   window.addEventListener('beforeunload', (e) => { if (hayCambios()) { e.preventDefault(); e.returnValue = ''; } });
+}
+
+/* ═════════ vista simple / completa ═════════
+   La vista simple (la de entrada) muestra solo lo necesario para hacer un libro.
+   Lo avanzado lleva la clase «avz»: se oculta con CSS, así que los valores siguen puestos y se guardan igual. */
+const AVANZADOS = {
+  estilos: ['Página de créditos', 'Sangría y espacios', 'Letras', 'Página y capítulos'],
+  tapa: ['Motivo del patrón', 'Solapas', 'Código de barras', 'Textos y fotos libres', 'Tapa para tiendas'],
+  produccion: ['Armado en GitHub', 'Versiones publicadas', 'Pruebas de autor', 'Cerrar pliegos', 'Simulador de páginas'],
+};
+const esVistaSimple = () => leer('taller.vista', 'simple') !== 'completa';
+function ponerVista(simple) {
+  escribir('taller.vista', simple ? 'simple' : 'completa');
+  document.body.classList.toggle('simple', simple);
+  const b = $('#b-vista');
+  b.textContent = simple ? 'Más opciones' : 'Vista simple';
+  b.title = simple ? 'Mostrar todas las herramientas' : 'Mostrar solo lo necesario';
+  if (!simple) return;
+  // si quedó abierto algo que ahora no se ve, se vuelve a lo principal
+  if ($('.pestanas .avz[aria-selected=true]')) verPestana('texto');
+  if ($('[data-lado].avz[aria-pressed=true]')) verLado('paginas');
+}
+// En pantallas chicas entra un solo panel por vez: capítulos, texto o páginas.
+function verPanel(p) {
+  const v = $('#v-texto');
+  v.classList.toggle('ver-indice', p === 'indice'); v.classList.toggle('ver-paginas', p === 'paginas');
+  $$('[data-panel]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.panel === p)));
+  if (p === 'paginas') { verLado('paginas'); aplicarZoom(); }
+}
+function marcarAvanzados(v) {
+  $$(`#v-${v} .grupo, #v-${v} .bloque`).forEach((g) => {
+    const t = $('h3, h2', g)?.textContent.trim() || '';
+    if (AVANZADOS[v].some((x) => t.startsWith(x))) g.classList.add('avz');
+  });
 }
 
 function verPestana(v) {
@@ -1123,13 +1167,13 @@ function pintarEstilos() {
   <div class="form" id="f-estilos">
     <h2>Estilos del libro</h2>
     <p>Los cambios se ven en las páginas de la derecha y se guardan solos.</p>
-    <div class="grupo ia-todo"><h3>Diseño completo con IA</h3>
+    <div class="grupo ia-todo ${claveIA() ? '' : 'avz'}"><h3>Diseño completo con IA</h3>
       <p class="sutil" style="margin:0 0 10px">La IA lee el comienzo del libro y propone todo junto: diseño interior, letra capital, medida, color, diseño de tapa, paleta, letra del título, texto de contratapa e idea para la imagen. Te muestra la propuesta y la aplicás si te gusta. Usa Gemini o Groq gratis (se activan en Texto → Asistente).</p>
       <button type="button" class="btn prim" id="b-ia-todo" ${claveIA() ? '' : 'disabled title="Activá Gemini o Groq en Texto → Asistente"'}>Diseñar el libro con IA</button>
       <div id="ia-todo-res"></div>
     </div>
-    <div class="grupo"><h3>Diseño del interior <small class="sutil">${DISENOS_INTERIOR.length} modelos · un clic aplica letras, medidas y apertura</small></h3>
-      <div class="estilos-tapa galeria-int" role="radiogroup">${DISENOS_INTERIOR.map((d) => `<button type="button" class="est-tapa est-int" data-int="${d.id}" title="${esc(d.nota)}"><span class="mini mini-pag" data-mini-int="${d.id}"><span class="spin"></span></span><span>${d.nombre}</span></button>`).join('')}</div>
+    <div class="grupo"><h3><span class="solo-simple">¿Qué tipo de libro es?</span><span class="avz">Diseño del interior</span> <small class="sutil">un clic acomoda letras, espacios y títulos</small></h3>
+      <div class="estilos-tapa galeria-int" role="radiogroup">${DISENOS_INTERIOR.map((d) => `<button type="button" class="est-tapa est-int ${d.tipo ? '' : 'avz'}" data-int="${d.id}" title="${esc(d.nota)}"><span class="mini mini-pag" data-mini-int="${d.id}"><span class="spin"></span></span><span>${d.tipo ? `<b class="solo-simple">${d.tipo}</b><span class="avz">${d.nombre}</span>` : d.nombre}</span></button>`).join('')}</div>
     </div>
     <div class="grupo"><h3>Página de créditos <small class="sutil">página legal: lo vacío no se imprime</small></h3><div class="grilla">
       ${campo('creditos.numero_edicion_texto', 'Edición', 'text', '', 'Primera edición')}${campo('creditos.fecha_edicion', 'Fecha de la edición', 'text', '', 'noviembre de 2026')}
@@ -1150,9 +1194,9 @@ function pintarEstilos() {
     </div></div>
     <div class="grupo"><h3>Medida y márgenes</h3><div class="grilla">
       <div class="ancho">${opciones('formato.preset', 'Medida de la página', formatos)}</div>
-      ${campo('formato.margen_interior', 'Margen interior (lomo)')}${campo('formato.margen_exterior', 'Margen exterior')}
+      <div class="ancho grilla avz">${campo('formato.margen_interior', 'Margen interior (lomo)')}${campo('formato.margen_exterior', 'Margen exterior')}
       ${campo('formato.margen_superior', 'Margen superior')}${campo('formato.margen_inferior', 'Margen inferior')}
-      <div class="ancho"><button type="button" class="btn chico" id="b-margenes-std">Márgenes estándar</button></div>
+      <div class="ancho"><button type="button" class="btn chico" id="b-margenes-std">Márgenes estándar</button></div></div>
     </div></div>
     <div class="grupo"><h3>Sangría y espacios entre párrafos</h3>
       <div class="acciones" style="margin-bottom:10px">${SANGRIAS_STD.map(([n], i) => `<button type="button" class="btn chico" data-sangria="${i}">${n}</button>`).join('')}</div>
@@ -1231,7 +1275,7 @@ function pintarEstilos() {
     aplicarZoom(m); $('#pe-info').textContent = $('#p-info').textContent;
   };
   $('#b-guardar-estilos').onclick = () => { if (aplicar()) guardarTodo(); };
-  marcarDisenoInterior();
+  marcarDisenoInterior(); marcarAvanzados('estilos');
   const bia = $('#b-ia-todo', f); if (bia) bia.onclick = disenarConIa;
   const mat = $('#cr-materias', f); if (mat) mat.onchange = () => { try { aplicarCambiosConfig({ creditos: { materias: mat.value.split(',').map((x) => x.trim()).filter(Boolean) } }); } catch (e) { toast(e.message); } };
   $$('.est-int', f).forEach((b) => (b.onclick = () => {
@@ -1425,15 +1469,15 @@ async function miniaturasInterior() {
 const DISENOS_INTERIOR = [
   { id: 'clasico', nombre: 'Clásico', nota: 'Garamond, número arriba y título a la izquierda.', fuente: 'EB Garamond', fuente_titulos: 'EB Garamond', fuente_apoyo: 'Inter', cuerpo: '12pt', interlineado: '16.5pt', apertura: 'clasica', color_acento: '#000000', secciones_color: false },
   { id: 'literario', capitular: true, nombre: 'Literario', nota: 'Crimson y Cormorant, apertura centrada y letra capital.', fuente: 'Crimson Pro', fuente_titulos: 'Cormorant', fuente_apoyo: 'Inter', cuerpo: '12pt', interlineado: '16.5pt', apertura: 'centrada', color_acento: '#8A2B22', secciones_color: false },
-  { id: 'ensayo', nombre: 'Ensayo moderno', nota: 'Source Serif con filete de color y apoyo en Inter.', fuente: 'Source Serif 4', fuente_titulos: 'Inter', fuente_apoyo: 'Inter', cuerpo: '11pt', interlineado: '15pt', apertura: 'filete', color_acento: '#1F5F8B', secciones_color: true },
-  { id: 'academico', nombre: 'Académico', nota: 'Libertinus compacto, ideal para muchas notas.', fuente: 'Libertinus Serif', fuente_titulos: 'Libertinus Serif', fuente_apoyo: 'Inter', cuerpo: '11pt', interlineado: '14.5pt', apertura: 'clasica', color_acento: '#000000', secciones_color: false },
-  { id: 'periodistico', nombre: 'Periodístico', nota: 'Merriweather y Fraunces, número gigante de color.', fuente: 'Merriweather', fuente_titulos: 'Fraunces', fuente_apoyo: 'Inter', cuerpo: '10.5pt', interlineado: '15pt', apertura: 'numero', color_acento: '#C2410C', secciones_color: true },
+  { id: 'ensayo', tipo: 'Ensayo', nombre: 'Ensayo moderno', nota: 'Source Serif con filete de color y apoyo en Inter.', fuente: 'Source Serif 4', fuente_titulos: 'Inter', fuente_apoyo: 'Inter', cuerpo: '11pt', interlineado: '15pt', apertura: 'filete', color_acento: '#1F5F8B', secciones_color: true },
+  { id: 'academico', tipo: 'Académico', nombre: 'Académico', nota: 'Libertinus compacto, ideal para muchas notas.', fuente: 'Libertinus Serif', fuente_titulos: 'Libertinus Serif', fuente_apoyo: 'Inter', cuerpo: '11pt', interlineado: '14.5pt', apertura: 'clasica', color_acento: '#000000', secciones_color: false },
+  { id: 'periodistico', tipo: 'Periodístico', nombre: 'Periodístico', nota: 'Merriweather y Fraunces, número gigante de color.', fuente: 'Merriweather', fuente_titulos: 'Fraunces', fuente_apoyo: 'Inter', cuerpo: '10.5pt', interlineado: '15pt', apertura: 'numero', color_acento: '#C2410C', secciones_color: true },
   { id: 'contemporaneo', nombre: 'Contemporáneo', nota: 'Lora y Playfair, número grande y aire.', fuente: 'Lora', fuente_titulos: 'Playfair Display', fuente_apoyo: 'Inter', cuerpo: '11pt', interlineado: '15.5pt', apertura: 'numero', color_acento: '#0F766E', secciones_color: false },
-  { id: 'manual', nombre: 'Manual', nota: 'Banda de color a sangre, al estilo Orange Book.', fuente: 'Source Serif 4', fuente_titulos: 'Inter', fuente_apoyo: 'Inter', cuerpo: '11pt', interlineado: '15pt', apertura: 'banda', color_acento: '#E07B00', secciones_color: true },
+  { id: 'manual', tipo: 'Manual', nombre: 'Manual', nota: 'Banda de color a sangre, al estilo Orange Book.', fuente: 'Source Serif 4', fuente_titulos: 'Inter', fuente_apoyo: 'Inter', cuerpo: '11pt', interlineado: '15pt', apertura: 'banda', color_acento: '#E07B00', secciones_color: true },
   { id: 'tecnico', nombre: 'Técnico', nota: 'Todo a la derecha con filete fino, al estilo O’Reilly (bookly).', fuente: 'Source Serif 4', fuente_titulos: 'Inter', fuente_apoyo: 'Inter', cuerpo: '10.5pt', interlineado: '14.5pt', apertura: 'manual', color_acento: '#B91C1C', secciones_color: false },
   { id: 'didactico', nombre: 'Didáctico', nota: 'Pestaña de color con el número, para libros de estudio (bookly).', fuente: 'Lora', fuente_titulos: 'Lora', fuente_apoyo: 'Inter', cuerpo: '11pt', interlineado: '15.5pt', apertura: 'pestana', color_acento: '#2563EB', secciones_color: true },
   { id: 'cronica', nombre: 'Crónica', nota: 'Recuadro redondeado y Merriweather: no ficción de lectura ágil (bookly).', fuente: 'Merriweather', fuente_titulos: 'Merriweather', fuente_apoyo: 'Inter', cuerpo: '10.5pt', interlineado: '15pt', apertura: 'recuadro', color_acento: '#7C2D12', secciones_color: true },
-  { id: 'novela', capitular: true, nombre: 'Novela', nota: 'Título en negrita sin número y letra capital, al estilo Wonderous.', fuente: 'EB Garamond', fuente_titulos: 'EB Garamond', fuente_apoyo: 'EB Garamond', cuerpo: '12pt', interlineado: '16.5pt', apertura: 'novela', color_acento: '#000000', secciones_color: false },
+  { id: 'novela', tipo: 'Novela', capitular: true, nombre: 'Novela', nota: 'Título en negrita sin número y letra capital, al estilo Wonderous.', fuente: 'EB Garamond', fuente_titulos: 'EB Garamond', fuente_apoyo: 'EB Garamond', cuerpo: '12pt', interlineado: '16.5pt', apertura: 'novela', color_acento: '#000000', secciones_color: false },
 ];
 const APERTURAS = [['clasica', 'Clásica'], ['centrada', 'Centrada'], ['numero', 'Número grande'], ['filete', 'Filete de color'], ['banda', 'Banda a sangre'], ['novela', 'Novela (sin número)'], ['manual', 'Manual (a la derecha)'], ['pestana', 'Pestaña de color'], ['recuadro', 'Recuadro']];
 const MUESTRA_INTERIOR = `#import "/plantilla/estilos.typ": *
@@ -1479,6 +1523,7 @@ const ESTILOS_TAPA = [
   ['inicial', 'Inicial', 'La primera letra del título, gigante, de fondo.'],
   ['libre', 'Libre', 'Solo el fondo: armá la tapa a mano con textos, fotos y formas.'],
 ];
+const TAPAS_SIMPLES = ['clasica', 'editorial', 'tipografica', 'minimalista', 'foto', 'centrada', 'ventana', 'marco'];
 const PALETAS_TAPA = [
   ['Noche y oro', '#1d2a33', '#f4efe6', '#d9a441', '#8a6420'],
   ['Papel y tinta', '#f3eee4', '#1b1b1b', '#b8322a', '#6b1d18'],
@@ -1500,13 +1545,13 @@ function pintarTapa() {
   <div class="form" id="f-tapa">
     <h2>Tapa</h2>
     <p>Elegí un diseño y una paleta; después ajustá a mano. El lomo se calcula con las páginas del último armado y el papel elegido.</p>
-    <div class="acciones" style="margin-bottom:14px"><button type="button" class="btn prim" data-3d>Ver en 3D</button><button type="button" class="btn" data-plantilla="pdf">${I.bajar}Plantilla PDF</button><button type="button" class="btn" data-plantilla="svg">${I.bajar}Plantilla SVG</button></div>
-    <div class="grupo"><h3>Diseño <small class="sutil">${ESTILOS_TAPA.length} modelos · las miniaturas son tu tapa real</small></h3>
-      <div class="estilos-tapa galeria" role="radiogroup">${ESTILOS_TAPA.map(([k, n, d]) => `<button type="button" class="est-tapa" role="radio" aria-checked="${k === estilo}" data-est="${k}" title="${esc(d)}"><span class="mini mini-real" data-mini="${k}"><span class="spin"></span></span><span>${n}</span></button>`).join('')}</div>
+    <div class="acciones" style="margin-bottom:14px"><button type="button" class="btn prim" data-3d>Ver en 3D</button><button type="button" class="btn avz" data-plantilla="pdf">${I.bajar}Plantilla PDF</button><button type="button" class="btn avz" data-plantilla="svg">${I.bajar}Plantilla SVG</button></div>
+    <div class="grupo"><h3>Diseño <small class="sutil"><span class="avz">${ESTILOS_TAPA.length} modelos ·</span> las miniaturas son tu tapa real</small></h3>
+      <div class="estilos-tapa galeria" role="radiogroup">${ESTILOS_TAPA.map(([k, n, d]) => `<button type="button" class="est-tapa ${TAPAS_SIMPLES.includes(k) ? '' : 'avz'}" role="radio" aria-checked="${k === estilo}" data-est="${k}" title="${esc(d)}"><span class="mini mini-real" data-mini="${k}"><span class="spin"></span></span><span>${n}</span></button>`).join('')}</div>
     </div>
     <div class="grupo"><h3>Colores</h3>
       <div class="paletas">${PALETAS_TAPA.map(([n, f, tx, ac, se], i) => `<button type="button" class="paleta" data-pal="${i}" title="${esc(n)}"><span style="background:${f}"></span><span style="background:${ac}"></span><span style="background:${se}"></span><span style="background:${tx}"></span><em>${esc(n)}</em></button>`).join('')}</div>
-      <div class="grilla" style="margin-top:14px">
+      <div class="grilla avz" style="margin-top:14px">
         ${campo('tapa.fondo', 'Fondo', 'color')}${campo('tapa.color_texto', 'Texto', 'color')}
         ${campo('tapa.color_acento', 'Acento', 'color')}${campo('tapa.color_secundario', 'Segundo color', 'color')}
       </div>
@@ -1568,6 +1613,7 @@ function pintarTapa() {
   </div>
   <section class="lado-der"><div class="cab"><span class="info" id="pt-info"></span><div class="der"><label class="check" style="font-size:12.5px"><input type="checkbox" id="c-guias" checked>Guías de corte y pliegue</label></div></div><div class="mesa" id="mesa-tapa"></div></section>`;
   const f = $('#f-tapa');
+  marcarAvanzados('tapa');
   const aplicar = () => { try { aplicarCambiosConfig(leerForm(f)); return true; } catch (e) { toast('Hay un valor inválido: ' + e.message); return false; } };
   const todo = () => { verTapa().then(miniaturasTapa); };
   activarSelectoresLetra(f, () => { aplicar(); todo(); });
@@ -2319,7 +2365,7 @@ function pintarProduccion() {
     </div>
     <div class="bloque">
       <h2>Control de imprenta</h2>
-      <p>Revisión final de todo lo que una imprenta te rebotaría.</p>
+      <p>Revisión final de todo lo que una imprenta te rebotaría.<span class="solo-simple"> Si un aviso nombra algo que no ves (Citas, Armar en GitHub), tocá «Más opciones» arriba.</span></p>
       <ul class="control">${controlImprenta(ult).map(([e, t, d]) => `<li class="${e}"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</li>`).join('')}</ul>
       <div class="acciones" style="margin-top:10px"><button class="btn chico" id="b-ppp">Revisar resolución de imágenes</button><button class="btn chico" id="b-ficha">${I.bajar}Ficha técnica para la imprenta</button></div>
       <div id="ppp"></div>
@@ -2363,6 +2409,7 @@ function pintarProduccion() {
       <div id="sim"></div>
     </div>
   </div>`;
+  marcarAvanzados('produccion');
   $('#b-armar').onclick = armarAca;
   $('#b-ppp').onclick = revisarResolucion;
   $('#b-ficha').onclick = fichaTecnica;
