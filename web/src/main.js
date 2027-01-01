@@ -291,7 +291,7 @@ function bienvenida() {
 function contar(que) { if (S.gh?.esLocal && !/^(localhost|127\.)/.test(location.hostname)) fetch('/api/contar?que=' + que, { method: 'POST', keepalive: true }).catch(() => {}); }
 
 /* ── guardar en la computadora ── */
-const nombreArchivo = () => (S.cfg.libro?.titulo || S.slug).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w .-]+/g, '').trim().slice(0, 60) || 'libro';
+const nombreArchivo = (t = S.cfg.libro?.titulo || S.slug) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w .-]+/g, '').trim().slice(0, 60) || 'libro';
 async function archivosParaGuardar({ textos = true } = {}) {
   const n = nombreArchivo(), out = { [`${n}.libro`]: await armarCopia(S.gh, S.slug) };
   const a = S.libroArmado;
@@ -346,15 +346,16 @@ async function lugarOcupado() {
 // Libera lugar: primero se baja el libro y recién cuando la persona confirma que lo tiene, se quita.
 async function sacarLibro(slug, titulo) {
   if (!(await bajarCopia(slug))) return;
-  const d = dialogo(`<h2>¿Ya tenés «${esc(titulo)}» en tu computadora?</h2><p style="margin:0">Se bajó el archivo <b>${esc(slug)}.libro</b>. Fijate que esté en Descargas antes de quitarlo de acá. Para volver a editarlo: «Mis libros» → «Abrir un libro de mi computadora».</p>`, [['Todavía no, dejarlo acá'], ['Sí, quitarlo de acá', 'prim']]);
+  const d = dialogo(`<h2>¿Ya tenés «${esc(titulo)}» en tu computadora?</h2><p style="margin:0">Se bajó el archivo <b>${esc(nombreArchivo(titulo))}.libro</b>. Fijate que esté en Descargas antes de quitarlo de acá. Para volver a editarlo: «Mis libros» → «Abrir un libro de mi computadora».</p>`, [['Todavía no, dejarlo acá'], ['Sí, quitarlo de acá', 'prim']]);
   d.addEventListener('close', () => { if (d.returnValue === '1') eliminarLibro(slug, titulo, true); });
 }
 async function bajarCopia(slug) {
   try {
     if (slug === S.slug && hayCambios()) await guardarTodo({ auto: true });
     toast('Preparando la copia…');
+    const titulo = tomlParse(await S.gh.texto(`libros/${slug}/libro.toml`)).libro?.titulo || slug;
     const u = URL.createObjectURL(await armarCopia(S.gh, slug));
-    const a = h(`<a href="${u}" download="${slug}.libro"></a>`); document.body.append(a); a.click(); a.remove();
+    const a = h(`<a href="${u}" download="${esc(nombreArchivo(titulo))}.libro"></a>`); document.body.append(a); a.click(); a.remove();
     toast('Bajado. Está en tu carpeta de Descargas.'); return true;
   } catch (e) { toast('No pude armar la copia: ' + e.message); return false; }
 }
